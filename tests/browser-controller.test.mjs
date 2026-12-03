@@ -1,0 +1,240 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {runInNewContext} from 'node:vm';
+import {defaults, estimatePasswordBits, generationOptions, normalizeUuidWrapper, isValueType} from '../dist/generator.mjs';
+
+import {lengthToSlider, maxLength, minLength, normalizeLength, sliderMax, sliderToLength} from '../dist/length.mjs';
+
+const source = await readFile(new URL('../dist/app.mjs', import.meta.url), 'utf8');
+const synthetic = 'Synthetic-test-credential-42!';
+const flush = () => new Promise(resolve => setImmediate(resolve));
+
+function mount(initial, clipboard, dark = false) {
+  const nodes = new Map();
+  const events = new Map();
+  const root = {dataset: {}};
+  const media = {matches: dark, addEventListener: (type, listener) => events.set('media:' + type, listener)};
+  let stored = initial;
+  let count = 0;
+  let timeout;
+  const credential = number => synthetic + number;
+  function byId(id) {
+    if (!nodes.has(id)) nodes.set(id, {
+      dataset: {},
+      setAttribute(name, value) { this[name] = value; },
+      toggleAttribute(name, value) { this[name] = value; },
+      addEventListener(type, listener) {
+      events.set(id + ':' + type, listener);
+    }});
+    return nodes.get(id);
+  }
+
+  const storage = {getItem: () => stored, setItem: (_, value) => { stored = value; }, removeItem: () => { stored = null; }};
+  runInNewContext(source.replace(/^import .*;\n/gm, ''), {
+    defaults, estimatePasswordBits, generationOptions, normalizeUuidWrapper, isValueType, lengthToSlider, maxLength, minLength, normalizeLength, sliderMax, sliderToLength, generate: () => credential(++count),
+    setTimeout(callback, delay) { timeout = {callback, delay}; },
+    clearTimeout() { timeout = undefined; },
+    document: {documentElement: root, getElementById: byId, addEventListener: (type, listener) => events.set(type, listener)},
+    navigator: {clipboard},
+    localStorage: storage,
+    window: {matchMedia: () => media, addEventListener: (type, listener) => events.set(type, listener)},
+  });
+  return {
+    root, media, storage, node: byId, stored: () => stored, count: () => count, credential,
+    timeout: () => timeout,
+    act: (type, event) => events.get(type)(event),
+    optIn: () => {
+      byId('save-settings').checked = true;
+      events.get('save-settings:change')();
+    },
+    containsSecret: () => JSON.stringify([...nodes]).includes(synthetic) || stored?.includes(synthetic),
+  };
+}
+
+test('generates on load, copies on demand, and regenerates without copying', async () => {
+  const writes = [];
+  const app = mount(null, {writeText: async text => { writes.push(text); }});
+  assert.equal(app.count(), 1);
+  assert.equal(app.node('copy').disabled, false);
+  assert.deepEqual(writes, []);
+  assert.ok(!app.containsSecret());
+  app.act('copy:click');
+  assert.deepEqual(writes, [app.credential(1)]);
+  await flush();
+  assert.equal(app.node('status').textContent, 'Copied to clipboard.');
+  app.act('copy:click');
+  await flush();
+  assert.deepEqual(writes, [app.credential(1), app.credential(1)]);
+  app.act('generate:click');
+  assert.equal(app.count(), 2);
+  assert.equal(writes.length, 2);
+  assert.ok(!app.containsSecret());
+});
+
+test('reveal is explicit and clears on timeout, blur, and page hide', () => {
+  const app = mount(null, undefined);
+  app.act('reveal:click');
+  assert.equal(app.node('placeholder').textContent, app.credential(1));
+  assert.equal(app.node('placeholder')['aria-hidden'], 'false');
+  assert.equal(app.timeout().delay, 15000);
+  app.timeout().callback();
+  assert.ok(!app.containsSecret());
+  app.act('reveal:click');
+  app.act('blur');
+  assert.ok(!app.containsSecret());
+  app.act('reveal:click');
+  app.act('pagehide');
+  assert.ok(!app.containsSecret());
+  assert.equal(app.node('copy').disabled, true);
+});
+
+test('switching preset replaces the value, hides it, and restores modifiers on return', () => {
+  const app = mount(null, undefined);
+  app.act('reveal:click');
+  app.node('value-type').value = 'pin';
+  app.act('value-type:change');
+  assert.equal(app.node('modifiers').hidden, true);
+  assert.equal(app.node('placeholder').textContent, '*'.repeat(8));
+  assert.equal(app.count(), 2);
+  assert.ok(!app.containsSecret());
+  app.node('value-type').value = 'alphanumeric';
+  app.act('value-type:change');
+  assert.equal(app.node('modifiers').hidden, false);
+});
+
+test('clipboard denial or absence leaves an invisible, retryable credential', async () => {
+  for (const clipboard of [undefined, {writeText: async () => { throw new Error(synthetic); }}]) {
+    const app = mount(null, clipboard);
+    app.act('copy:click');
+    await flush();
+    assert.equal(app.node('status').textContent, 'Clipboard unavailable. Try Copy again.');
+    assert.equal(app.node('copy').disabled, false);
+    assert.ok(!app.containsSecret());
+  }
+});
+
+test('persists normalized length and restores options without restoring a credential', () => {
+  const app = mount(null, undefined);
+  app.optIn();
+  app.node('length-number').valueAsNumber = 12345;
+  app.act('length-number:change');
+  const restored = mount(app.stored(), undefined);
+  assert.equal(restored.node('length-number').value, 12345);
+  assert.equal(restored.count(), 1);
+  assert.ok(!restored.containsSecret());
+});
+
+test('ignores stored preset names that are not strings', () => {
+  const app = mount(JSON.stringify({type: ['pin'], length: 64, saveSettings: true}), undefined);
+  assert.equal(app.node('value-type').value, 'alphanumeric');
+  assert.equal(app.node('modifiers').hidden, false);
+  assert.equal(app.node('placeholder').textContent, '*'.repeat(64));
+});
+
+test('slider reports a snapped length without resetting the dragged position', () => {
+  const app = mount(null, undefined);
+  app.optIn();
+  const slider = app.node('length-slider');
+  slider.valueAsNumber = lengthToSlider(96) + 2;
+  slider.value = slider.valueAsNumber;
+  app.act('length-slider:input');
+  assert.equal(slider.value, slider.valueAsNumber);
+  assert.equal(slider['aria-valuetext'], '96 characters');
+  assert.equal(app.node('length-number').value, 96);
+  app.act('length-slider:change');
+  app.act('generate:click');
+  assert.equal(app.node('placeholder').textContent, '*'.repeat(96));
+  assert.equal(JSON.parse(app.stored()).length, 96);
+});
+
+test('UUID wrapping is selectable and persists without saving the generated value', () => {
+  const app = mount(null, undefined);
+  app.optIn();
+  app.node('value-type').value = 'uuid';
+  app.act('value-type:change');
+  assert.equal(app.node('uuid-format').hidden, false);
+  app.node('uuid-wrapper').value = '[]';
+  app.act('uuid-wrapper:change');
+  assert.equal(app.node('placeholder').textContent, '*'.repeat(38));
+  assert.ok(!app.containsSecret());
+  const restored = mount(app.stored(), undefined);
+  assert.equal(restored.node('uuid-wrapper').value, '[]');
+});
+
+test('hidden mask leaves truncation to the layout and bounds long placeholders', () => {
+  for (const [length, stars] of [[8, 8], [32, 32], [32768, 256]]) {
+    const app = mount(JSON.stringify({length, saveSettings: true}), undefined);
+    assert.equal(app.node('placeholder').textContent, '*'.repeat(stars));
+    assert.equal(app.node('placeholder')['aria-hidden'], 'true');
+  }
+});
+
+test('strength follows pending length and custom settings while the current password stays hidden', () => {
+  const app = mount(null, undefined);
+  assert.equal(app.node('strength').dataset.rating, 'strong');
+  app.node('length-number').valueAsNumber = 8;
+  app.act('length-number:change');
+  assert.equal(app.node('strength').dataset.rating, 'fair');
+  app.act('customEnabled:change', {target: {checked: true}});
+  assert.equal(app.node('strength').dataset.rating, 'unavailable');
+  app.node('custom').value = 'ab';
+  app.act('custom:input');
+  assert.equal(app.node('strength')['aria-label'], 'Weak');
+  assert.equal(app.node('placeholder').textContent, '*'.repeat(32));
+  assert.ok(!app.containsSecret());
+});
+
+test('background starts from the OS preference and toggles directly between light and dark', () => {
+  const app = mount(JSON.stringify({backgroundMode:'system'}), undefined, true);
+  assert.equal(app.root.dataset.background, 'dark');
+  app.media.matches = false;
+  app.act('media:change');
+  assert.equal(app.root.dataset.background, 'light');
+  app.act('background-mode:click');
+  assert.equal(app.node('background-mode')['aria-label'], 'Dark background. Switch to light.');
+  assert.equal(app.stored(), null);
+  app.optIn();
+  const restored = mount(app.stored(), undefined);
+  assert.equal(restored.root.dataset.background, 'dark');
+  restored.act('background-mode:click');
+  assert.equal(restored.root.dataset.background, 'light');
+  assert.ok(!restored.containsSecret());
+});
+
+test('saving is opt-in and turning it off clears settings without changing the current value', () => {
+  const app = mount(JSON.stringify({length: 12}), undefined);
+  assert.equal(app.node('save-settings').checked, false);
+  assert.equal(app.node('length-number').value, 32);
+  assert.equal(app.stored(), null);
+  app.node('length-number').valueAsNumber = 24;
+  app.act('length-number:change');
+  app.act('generate:click');
+  assert.equal(app.stored(), null);
+  app.optIn();
+  assert.equal(JSON.parse(app.stored()).length, 24);
+  assert.ok(!app.containsSecret());
+  app.node('save-settings').checked = false;
+  app.act('save-settings:change');
+  assert.equal(app.stored(), null);
+  assert.equal(app.node('placeholder').textContent, '*'.repeat(24));
+});
+
+test('an open tab cannot recreate preferences after another tab revokes consent', () => {
+  const initial = JSON.stringify({saveSettings: true, length: 24});
+  const app = mount(initial, undefined);
+  app.storage.removeItem();
+  app.node('length-number').valueAsNumber = 48;
+  app.act('length-number:change');
+  assert.equal(app.stored(), null);
+  assert.equal(app.node('save-settings').checked, false);
+
+  const notifiedTab = mount(initial, undefined);
+  notifiedTab.storage.removeItem();
+  notifiedTab.act('storage', {
+    key: 'blind-password.preferences.v1',
+    newValue: null,
+    storageArea: notifiedTab.storage,
+  });
+  assert.equal(notifiedTab.node('save-settings').checked, false);
+});

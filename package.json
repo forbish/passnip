@@ -1,0 +1,15 @@
+{
+  "name": "passnip",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A hidden-by-default, client-side password and random value generator.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test --test-isolation=none",
+    "check": "node scripts/sync-version.mjs --check && npm test",
+    "version:sync": "node scripts/sync-version.mjs",
+    "version": "npm run version:sync"
+  }
+}

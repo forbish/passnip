@@ -1,0 +1,282 @@
+import {defaults, estimatePasswordBits, generate, generationOptions, normalizeUuidWrapper, isValueType} from './generator.mjs';
+
+import {lengthToSlider, maxLength, minLength, normalizeLength, sliderMax, sliderToLength} from './length.mjs';
+
+const preferenceKey = 'blind-password.preferences.v1';
+const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+const byId = id => document.getElementById(id);
+const backgroundButton = byId('background-mode');
+const slider = byId('length-slider');
+const number = byId('length-number');
+const custom = byId('custom');
+const type = byId('value-type');
+const uuidWrapper = byId('uuid-wrapper');
+const output = byId('placeholder');
+const outputHeading = byId('password-heading');
+const revealButton = byId('reveal');
+const generateButton = byId('generate');
+const copyButton = byId('copy');
+const status = byId('status');
+const strength = byId('strength');
+const saveSettings = byId('save-settings');
+const characterSwitches = ['upper', 'lower', 'digits', 'symbols'];
+const switches = [...characterSwitches, 'exclude', 'customEnabled'];
+const options = {...defaults};
+const valueLabels = {alphanumeric: 'Password', pin: 'PIN', hex: 'Hex value', uuid: 'UUID / GUID'};
+
+let current = null;
+let currentLength = 0;
+let revealed = false;
+let revealTimer;
+let clipboardPending = false;
+let copySequence = 0;
+
+saveSettings.checked = false;
+try {
+  const saved = JSON.parse(localStorage.getItem(preferenceKey));
+  const stored = saved?.saveSettings === true ? saved : null;
+  saveSettings.checked = stored !== null;
+  if (saved !== null && stored === null) localStorage.removeItem(preferenceKey);
+  if (stored?.backgroundMode === 'light' || stored?.backgroundMode === 'dark') options.backgroundMode = stored.backgroundMode;
+  if (isValueType(stored?.type)) options.type = stored.type;
+  options.uuidWrapper = normalizeUuidWrapper(stored?.uuidWrapper);
+  for (const key of switches) {
+    if (typeof stored?.[key] === 'boolean') options[key] = stored[key];
+  }
+  if (Number.isInteger(stored?.length) && stored.length >= minLength && stored.length <= maxLength) {
+    options.length = stored.length;
+  }
+  if (typeof stored?.custom === 'string') options.custom = stored.custom.slice(0, 1024);
+} catch {
+  // Generation works without local storage.
+}
+
+function clearSavedOptions() {
+  try {
+    localStorage.removeItem(preferenceKey);
+  } catch {
+    // Generation still works if storage is blocked.
+  }
+}
+
+function saveOptions(enable = false) {
+  if (!saveSettings.checked) return;
+  try {
+    // Another tab can revoke consent before its storage event arrives here.
+    if (!enable && JSON.parse(localStorage.getItem(preferenceKey))?.saveSettings !== true) {
+      saveSettings.checked = false;
+      return;
+    }
+    localStorage.setItem(preferenceKey, JSON.stringify({...options, saveSettings: true}));
+  } catch {
+    saveSettings.checked = false;
+    clearSavedOptions();
+  }
+}
+
+saveSettings.addEventListener('change', () => {
+  if (saveSettings.checked) saveOptions(true);
+  else clearSavedOptions();
+});
+
+window.addEventListener('storage', event => {
+  if (event.storageArea === localStorage &&
+      (event.key === null || (event.key === preferenceKey && event.newValue === null))) {
+    saveSettings.checked = false;
+  }
+});
+
+function labelIcon(button, label, tooltip = label) {
+  button.setAttribute('aria-label', label);
+  button.dataset.tooltip = tooltip;
+}
+
+function activeBackground() {
+  return options.backgroundMode ?? (systemDark.matches ? 'dark' : 'light');
+}
+
+function renderBackground() {
+  const mode = activeBackground();
+  const label = mode === 'dark' ? 'Dark background. Switch to light.' : 'Light background. Switch to dark.';
+  document.documentElement.dataset.background = mode;
+  labelIcon(backgroundButton, label, mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+}
+
+backgroundButton.addEventListener('click', () => {
+  options.backgroundMode = activeBackground() === 'light' ? 'dark' : 'light';
+  renderBackground();
+  saveOptions();
+});
+if (systemDark.addEventListener) systemDark.addEventListener('change', renderBackground);
+else systemDark.addListener(renderBackground);
+
+function renderOutput() {
+  const length = currentLength || generationOptions(options).length;
+  const label = valueLabels[options.type];
+  outputHeading.textContent = label;
+  // Keep more mask characters than the capped layout can show. CSS clips them to one line.
+  output.textContent = revealed ? current : '*'.repeat(Math.min(length, 256));
+  output.setAttribute('aria-hidden', String(!revealed));
+  labelIcon(revealButton, (revealed ? 'Hide ' : 'Show ') + label.toLowerCase());
+  revealButton.toggleAttribute('data-revealed', revealed);
+  labelIcon(copyButton, 'Copy ' + label.toLowerCase());
+  type.disabled = uuidWrapper.disabled = clipboardPending;
+  generateButton.disabled = clipboardPending;
+  copyButton.disabled = !currentLength || clipboardPending;
+  revealButton.disabled = !currentLength;
+}
+
+function resetReveal() {
+  clearTimeout(revealTimer);
+  revealed = false;
+}
+
+function hideValue() {
+  if (!revealed) return;
+  resetReveal();
+  renderOutput();
+}
+
+function regenerate() {
+  resetReveal();
+  current = null;
+  currentLength = 0;
+  status.textContent = '';
+  try {
+    const settings = generationOptions(options);
+    current = generate(settings);
+    currentLength = settings.length;
+  } catch (error) {
+    status.textContent = error instanceof RangeError ? error.message : 'Secure generation is unavailable.';
+  }
+  renderOutput();
+}
+
+function renderOptions() {
+  type.value = options.type;
+  uuidWrapper.value = options.uuidWrapper;
+  byId('uuid-format').hidden = options.type !== 'uuid';
+  byId('modifiers').hidden = options.type !== 'alphanumeric';
+  slider.value = lengthToSlider(options.length);
+  renderLength();
+  for (const key of switches) byId(key).checked = options[key];
+  for (const key of characterSwitches) byId(key).disabled = options.customEnabled;
+  byId('custom-field').hidden = !options.customEnabled;
+}
+
+function renderStrength() {
+  if (options.type !== 'alphanumeric') return;
+
+  const bits = estimatePasswordBits(options);
+  const score = bits === null ? null : Math.floor(bits);
+  const rating = score === null ? 'Unavailable' : score < 40 ? 'Weak' : score < 64 ? 'Fair' : 'Strong';
+  strength.dataset.rating = rating.toLowerCase();
+  strength.setAttribute('aria-label', rating);
+}
+
+function renderLength() {
+  number.value = options.length;
+  slider.setAttribute('aria-valuetext', options.length + ' characters');
+  renderStrength();
+}
+
+function setExactLength() {
+  if (Number.isFinite(number.valueAsNumber)) options.length = normalizeLength(number.valueAsNumber);
+  slider.value = lengthToSlider(options.length);
+  renderLength();
+  saveOptions();
+}
+
+type.addEventListener('change', () => {
+  if (!isValueType(type.value)) return;
+  options.type = type.value;
+  renderOptions();
+  regenerate();
+  saveOptions();
+});
+uuidWrapper.addEventListener('change', () => {
+  options.uuidWrapper = normalizeUuidWrapper(uuidWrapper.value);
+  regenerate();
+  saveOptions();
+});
+slider.addEventListener('input', () => {
+  options.length = sliderToLength(slider.valueAsNumber);
+  renderLength();
+});
+slider.addEventListener('change', () => saveOptions());
+number.addEventListener('change', setExactLength);
+number.addEventListener('keydown', event => {
+  if (event.key === 'Enter') setExactLength();
+});
+for (const key of switches) {
+  byId(key).addEventListener('change', event => {
+    options[key] = event.target.checked;
+    renderOptions();
+    saveOptions();
+  });
+}
+custom.value = options.custom;
+custom.addEventListener('input', () => {
+  options.custom = custom.value;
+  renderStrength();
+  saveOptions();
+});
+
+async function copyCurrent() {
+  const sequence = ++copySequence;
+  resetReveal();
+  clipboardPending = true;
+  renderOutput();
+  status.textContent = 'Copying…';
+  try {
+    // Keep the native Clipboard API call inside the button's user gesture.
+    await navigator.clipboard.writeText(current);
+    if (sequence === copySequence) status.textContent = 'Copied to clipboard.';
+  } catch {
+    if (sequence === copySequence) status.textContent = 'Clipboard unavailable. Try Copy again.';
+  } finally {
+    if (sequence === copySequence) {
+      clipboardPending = false;
+      renderOutput();
+    }
+  }
+}
+
+generateButton.addEventListener('click', regenerate);
+copyButton.addEventListener('click', () => {
+  if (current !== null && !clipboardPending) void copyCurrent();
+});
+revealButton.addEventListener('click', () => {
+  if (!current) return;
+  if (revealed) {
+    hideValue();
+    return;
+  }
+  revealed = true;
+  renderOutput();
+  revealTimer = setTimeout(hideValue, 15000);
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hideValue();
+});
+window.addEventListener('blur', hideValue);
+window.addEventListener('pagehide', () => {
+  resetReveal();
+  current = null;
+  currentLength = 0;
+  clipboardPending = false;
+  copySequence++;
+  status.textContent = '';
+  renderOutput();
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) regenerate();
+});
+
+renderBackground();
+number.min = minLength;
+number.max = maxLength;
+slider.max = sliderMax;
+renderOptions();
+regenerate();

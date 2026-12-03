@@ -1,0 +1,8 @@
+**
+!Dockerfile
+!docker/
+!docker/go.mod
+!docker/main.go
+!docker/main_test.go
+!dist/
+!dist/**
