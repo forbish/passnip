@@ -105,10 +105,13 @@ jobs:
         run: |
           image="pwgen:verify-$ARCH"
           docker build --pull --platform "linux/$ARCH" --tag "$image" \
-            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            --label "org.opencontainers.image.revision=$SOURCE_SHA" \
-            --label "org.opencontainers.image.version=$VERSION" .
+            --build-arg "SOURCE_URL=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --build-arg "REVISION=$SOURCE_SHA" \
+            --build-arg "VERSION=$VERSION" .
           [[ "$(docker inspect --format '{{.Architecture}}' "$image")" == "$ARCH" ]]
+          [[ "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.licenses"}}' "$image")" == "MIT" ]]
+          [[ "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" == "$SOURCE_SHA" ]]
+          [[ "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' "$image")" == "$VERSION" ]]
           user="$(docker inspect --format '{{.Config.User}}' "$image")"
           [[ -n "$user" && "$user" != "root" && "$user" != "root:"* && "$user" != "0" && "$user" != "0:"* ]]
           container="$(docker run --detach --read-only --cap-drop=ALL \

@@ -14,6 +14,8 @@ The app is maintained directly in `dist/`; there is no frontend build step. The 
 
 `.editorconfig` sets text formatting; `.gitattributes` preserves LF checkouts. Use `gofmt` for Go files; Docker builds check their formatting before running tests.
 
+The Dockerfile includes OCI metadata. CI supplies `VERSION`, `REVISION`, and `SOURCE_URL` as build arguments. Local builds default to version `dev` and revision `unknown`; pass those arguments when building a release locally.
+
 ## Strength estimates
 
 The indicator estimates entropy for the current settings, not a cracking time. Ratings are weak below 40 bits, fair below 64 bits, and strong at 64 bits or more. Character selection is uniform; inclusion–exclusion accounts for requiring each selected character type. When the length is smaller than the number of selected types, generation uses their combined alphabet without requiring every type. PINs have approximately 3.32 bits per digit, hex values 128 bits, and version 4 UUIDs 122 bits.
