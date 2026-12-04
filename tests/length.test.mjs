@@ -5,10 +5,11 @@ const load = () => import('../dist/length.mjs');
 
 test('logarithmic scale doubles length at equal slider intervals', async () => {
   const {lengthToSlider, sliderToLength, maxLength, sliderMax} = await load();
-  assert.equal(sliderToLength(0), 8);
+  assert.equal(sliderToLength(0), 1);
   assert.equal(sliderToLength(sliderMax), maxLength);
   assert.equal(lengthToSlider(64) - lengthToSlider(32), lengthToSlider(32) - lengthToSlider(16));
   for (let position = 1; position <= sliderMax; position++) {
+    assert.ok(Number.isInteger(sliderToLength(position)));
     assert.ok(sliderToLength(position) >= sliderToLength(position - 1));
   }
 });

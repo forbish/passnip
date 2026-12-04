@@ -30,10 +30,22 @@ test('deduplicates custom code points and excludes ambiguous characters', async 
 
 test('rejects unusable settings', async () => {
   const {generate, defaults} = await load();
-  for (const patch of [{length:7}, {length:32769}, {length:8.1}, {customEnabled:true,custom:'aaa'},
+  for (const patch of [{length:0}, {length:32769}, {length:8.1}, {customEnabled:true,custom:'aaa'},
     {upper:false,lower:false,digits:false,symbols:false}]) {
     assert.throws(() => generate({...defaults,...patch}));
   }
+});
+
+test('short values use the selected alphabet when every class cannot fit', async () => {
+  const {generate, estimatePasswordBits, defaults} = await load();
+  for (const length of [1, 2]) {
+    const options = {...defaults, length};
+    assert.match(generate(options), new RegExp('^[A-Za-z0-9]{' + length + '}$'));
+    assert.equal(estimatePasswordBits(options), length * Math.log2(62));
+  }
+  const options = {...defaults, length:2, upper:false};
+  assert.match(generate(options), /^(?:[a-z][0-9]|[0-9][a-z])$/);
+  assert.ok(Math.abs(estimatePasswordBits(options) - Math.log2(2 * 26 * 10)) < 1e-10);
 });
 
 test('presets constrain length and alphabet independently of password preferences', async () => {

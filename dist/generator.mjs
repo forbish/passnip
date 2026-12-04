@@ -28,6 +28,7 @@ export function estimatePasswordBits(options) {
   const sizes = alphabetGroups(options).map(group => group.length);
   const total = sizes.reduce((sum, size) => sum + size, 0);
   if (total < 2) return null;
+  if (options.length < sizes.length) return options.length * Math.log2(total);
 
   // Character groups are disjoint. Inclusion–exclusion gives the fraction
   // of draws containing every required group without counting huge integers.
@@ -104,7 +105,8 @@ export function generate(options) {
 
   // Reject whole candidates missing a selected class. Every accepted
   // sequence has equal probability because each input position is uniform.
-  const required = (1 << groups.length) - 1;
+  // Below the group count, sample the union: not every selected class can fit.
+  const required = length < groups.length ? 0 : (1 << groups.length) - 1;
   try {
     for (;;) {
       let seen = 0;
@@ -114,7 +116,7 @@ export function generate(options) {
         value += character;
         seen |= group;
       }
-      if (seen === required) return value;
+      if ((seen & required) === required) return value;
     }
   } finally {
     words.fill(0);

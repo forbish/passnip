@@ -62,42 +62,41 @@
   </section>
 
   <section class="panel settings" aria-labelledby="settings-heading">
-    <h2 id="settings-heading">Settings</h2>
-    <div class="type">
-      <label for="value-type">Type</label>
-      <select id="value-type">
-        <option value="alphanumeric">Alphanumeric</option>
-        <option value="pin">PIN · 8 digits</option>
-        <option value="hex">Hex · 32 characters</option>
-        <option value="uuid">UUID / GUID · v4</option>
-      </select>
+    <div class="settings-heading">
+      <h2 id="settings-heading">Settings</h2>
+      <div id="strength" class="strength-dots" role="img" tabindex="0" aria-label="Unavailable" data-tooltip="Estimated entropy for the next value">
+        <span class="strength-light weak" aria-hidden="true"></span>
+        <span class="strength-light fair" aria-hidden="true"></span>
+        <span class="strength-light strong" aria-hidden="true"></span>
+      </div>
     </div>
-    <div id="uuid-format" class="type" hidden>
-      <label for="uuid-wrapper">Wrap with</label>
-      <select id="uuid-wrapper">
-        <option value="">None</option>
-        <option value="&lt;&gt;">Angle brackets &lt; &gt;</option>
-        <option value="[]">Square brackets [ ]</option>
-        <option value="{}">Braces { }</option>
-      </select>
+    <div class="settings-fields">
+      <div class="type">
+        <label for="value-type">Type</label>
+        <select id="value-type">
+          <option value="alphanumeric">Alphanumeric</option>
+          <option value="pin">PIN · 8 digits</option>
+          <option value="hex">Hex · 32 characters</option>
+          <option value="uuid">UUID / GUID · v4</option>
+        </select>
+      </div>
+      <div id="uuid-format" class="type" hidden>
+        <label for="uuid-wrapper">Wrap with</label>
+        <select id="uuid-wrapper">
+          <option value="">None</option>
+          <option value="&lt;&gt;">Angle brackets &lt; &gt;</option>
+          <option value="[]">Square brackets [ ]</option>
+          <option value="{}">Braces { }</option>
+        </select>
+      </div>
+      <div id="length-field" class="length-heading">
+        <label for="length-number">Length</label>
+        <input id="length-number" type="number" min="1" max="32768" value="32" inputmode="numeric">
+      </div>
     </div>
     <div id="modifiers">
       <div class="length">
-        <div class="length-metrics">
-          <div class="length-heading">
-            <label for="length-number">Length</label>
-            <input id="length-number" type="number" min="8" max="32768" value="32" inputmode="numeric">
-          </div>
-          <div class="strength-row">
-            <span>Strength</span>
-            <div id="strength" class="strength-dots" role="img" aria-label="Unavailable" title="Estimated strength for the next password">
-              <span class="strength-light weak" aria-hidden="true"></span>
-              <span class="strength-light fair" aria-hidden="true"></span>
-              <span class="strength-light strong" aria-hidden="true"></span>
-            </div>
-          </div>
-        </div>
-        <input id="length-slider" aria-label="Password length" type="range" min="0" max="1200" value="200" aria-valuetext="32 characters">
+        <input id="length-slider" aria-label="Password length" type="range" min="0" max="1500" value="500" aria-valuetext="32 characters">
       </div>
       <div class="classes">
         <label class="row">Uppercase <small>A–Z</small><input id="upper" type="checkbox" role="switch" checked></label>
@@ -119,7 +118,7 @@
   </section>
 </main>
 <footer>
-  <span id="app-version">v1.0.0</span>
+  <span id="app-version">v1.1.0</span>
 </footer>
 </body>
 </html>
