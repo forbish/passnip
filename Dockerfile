@@ -2,7 +2,7 @@ FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine3.24@sha256:70bd7ddea8b6cbe5d
 
 WORKDIR /src
 COPY docker/ ./
-RUN go test ./...
+RUN test -z "$(gofmt -l .)" && go test ./...
 
 ARG TARGETOS
 ARG TARGETARCH
