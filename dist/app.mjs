@@ -157,6 +157,7 @@ function renderOptions() {
   uuidWrapper.value = options.uuidWrapper;
   byId('uuid-format').hidden = options.type !== 'uuid';
   byId('modifiers').hidden = options.type !== 'alphanumeric';
+  byId('length-field').hidden = options.type !== 'alphanumeric';
   slider.value = lengthToSlider(options.length);
   renderLength();
   for (const key of switches) byId(key).checked = options[key];
@@ -165,13 +166,13 @@ function renderOptions() {
 }
 
 function renderStrength() {
-  if (options.type !== 'alphanumeric') return;
-
-  const bits = estimatePasswordBits(options);
+  const bits = options.type === 'uuid' ? 122 : estimatePasswordBits(generationOptions(options));
   const score = bits === null ? null : Math.floor(bits);
   const rating = score === null ? 'Unavailable' : score < 40 ? 'Weak' : score < 64 ? 'Fair' : 'Strong';
   strength.dataset.rating = rating.toLowerCase();
   strength.setAttribute('aria-label', rating);
+  strength.dataset.tooltip = score === null ? 'Choose a usable character set.' :
+    rating + ': about ' + score + ' bits of entropy for the next value.';
 }
 
 function renderLength() {

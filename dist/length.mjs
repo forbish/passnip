@@ -1,4 +1,4 @@
-export const minLength = 8;
+export const minLength = 1;
 export const maxLength = 32768;
 
 const stepsPerDoubling = 100;
@@ -21,6 +21,6 @@ export function sliderToLength(position) {
   // while keeping the rest of the slider continuous on a log scale.
   if (withinOctave <= 3) return base;
   if (withinOctave >= 97) return base * 2;
-  if (Math.abs(withinOctave - 58) <= 3) return base * 1.5;
+  if (Math.abs(withinOctave - 58) <= 3) return normalizeLength(base * 1.5);
   return normalizeLength(minLength * 2 ** (position / stepsPerDoubling));
 }

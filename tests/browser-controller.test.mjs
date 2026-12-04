@@ -185,6 +185,21 @@ test('strength follows pending length and custom settings while the current pass
   assert.ok(!app.containsSecret());
 });
 
+test('strength covers short values and every preset without revealing a credential', () => {
+  const app = mount(null, undefined);
+  app.node('length-number').valueAsNumber = 1;
+  app.act('length-number:change');
+  assert.equal(app.node('strength').dataset.rating, 'weak');
+  assert.match(app.node('strength').dataset.tooltip, /5 bits/);
+  for (const [type, rating, bits] of [['pin', 'weak', 26], ['hex', 'strong', 128], ['uuid', 'strong', 122]]) {
+    app.node('value-type').value = type;
+    app.act('value-type:change');
+    assert.equal(app.node('strength').dataset.rating, rating);
+    assert.match(app.node('strength').dataset.tooltip, new RegExp(bits + ' bits'));
+  }
+  assert.ok(!app.containsSecret());
+});
+
 test('background starts from the OS preference and toggles directly between light and dark', () => {
   const app = mount(JSON.stringify({backgroundMode:'system'}), undefined, true);
   assert.equal(app.root.dataset.background, 'dark');
