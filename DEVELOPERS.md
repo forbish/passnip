@@ -24,6 +24,8 @@ The hosted [Renovate GitHub App](https://github.com/apps/renovate) supplies sche
 
 Branch protection must be active before `main` images publish. Publishing uses the built-in `GITHUB_TOKEN` with `packages: write`. The workflow does not bypass branch protection. Running **Verify** manually on protected `main` also rebuilds and publishes its current image.
 
+To recover a failed numbered release with a corrected workflow, run **Verify** from protected `main` and set `release_tag` to the existing tag. The workflow checks out and tests that tag's source, validates its version and ancestry, and publishes images labelled with its actual commit. It does not move the tag. OCI provenance attestations are retained and excluded from the runnable-platform count.
+
 ## Dependency updates
 
 [Renovate](.github/renovate.json) opens weekly update PRs for Docker images, pinned GitHub Actions, and supported Node.js/Go version files. Minor, patch, digest, and pin updates enable GitHub auto-merge after required checks pass. Major updates require a maintainer to review the upstream changelog, make any adjustments, and merge manually. Auto-merge does not provide human changelog review.
