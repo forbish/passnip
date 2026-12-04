@@ -12,6 +12,8 @@ docker build --tag passnip .
 
 The app is maintained directly in `dist/`; there is no frontend build step. The Go container server uses only the standard library. CI builds and smoke-tests Linux/amd64 and Linux/arm64 images on native runners. The required `verify` check passes only after the application tests and both architecture builds succeed.
 
+`.editorconfig` sets text formatting; `.gitattributes` preserves LF checkouts. Use `gofmt` for Go files; Docker builds check their formatting before running tests.
+
 ## Strength estimates
 
 The indicator estimates entropy for the next generated value, not a cracking time. Ratings are weak below 40 bits, fair below 64 bits, and strong at 64 bits or more. Character selection is uniform; inclusion–exclusion accounts for requiring each selected character type. When the length is smaller than the number of selected types, generation uses their combined alphabet without requiring every type. PINs have about 26 bits, hex values 128 bits, and version 4 UUIDs 122 bits.
