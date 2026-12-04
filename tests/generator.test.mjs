@@ -56,6 +56,29 @@ test('presets constrain length and alphabet independently of password preference
   }
 });
 
+test('PINs support arbitrary digit counts without inheriting password restrictions', async () => {
+  const {generate, generationOptions, defaults} = await load();
+  for (const pinLength of [1, 4, 12, 32768]) {
+    const settings = generationOptions({...defaults, type:'pin', pinLength, exclude:true});
+    assert.match(generate(settings), new RegExp('^[0-9]{' + pinLength + '}$'));
+  }
+});
+
+test('Base64 secrets encode the requested random bytes with exact entropy', async () => {
+  const {generate, generationOptions, estimatePasswordBits, defaults} = await load();
+  for (const type of ['base64', 'base64url']) {
+    for (const tokenBytes of [1, 2, 3, 32, 64, 32768]) {
+      const settings = generationOptions({...defaults, type, tokenBytes});
+      const value = generate(settings);
+      const bytes = Buffer.from(value, type);
+      assert.equal(bytes.length, tokenBytes);
+      assert.equal(bytes.toString(type), value);
+      assert.equal(settings.length, value.length);
+      assert.equal(estimatePasswordBits(settings), tokenBytes * 8);
+    }
+  }
+});
+
 test('UUID/GUID produces a canonical random version 4 identifier', async () => {
   const {generate, generationOptions, defaults} = await load();
   const options = generationOptions({...defaults, type:'uuid', length:8});

@@ -2,7 +2,7 @@ import {maxLength, minLength} from './length.mjs';
 
 export const defaults = Object.freeze({
   length: 32, upper: true, lower: true, digits: true, symbols: false,
-  type: 'alphanumeric', uuidWrapper: '', exclude: false, customEnabled: false, custom: '',
+  pinLength: 8, tokenBytes: 32, revealed: false, type: 'alphanumeric', uuidWrapper: '', exclude: false, customEnabled: false, custom: '',
 });
 
 // Standard pools are disjoint, and a custom alphabet replaces them entirely.
@@ -25,6 +25,7 @@ export function alphabetGroups(options) {
 }
 
 export function estimatePasswordBits(options) {
+  if (options.type === 'base64' || options.type === 'base64url') return options.byteLength * 8;
   const sizes = alphabetGroups(options).map(group => group.length);
   const total = sizes.reduce((sum, size) => sum + size, 0);
   if (total < 2) return null;
@@ -75,9 +76,19 @@ export function generate(options) {
     return wrapper.slice(0, 1) + randomUuid() + wrapper.slice(1);
   }
 
-  const {length} = options;
+  const length = options.byteLength ?? options.length;
   if (!Number.isInteger(length) || length < minLength || length > maxLength) {
     throw new RangeError('Choose a length from ' + minLength + ' to ' + maxLength + '.');
+  }
+
+  if (options.type === 'base64' || options.type === 'base64url') {
+    const bytes = crypto.getRandomValues(new Uint8Array(length));
+    try {
+      const encoded = btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''));
+      return options.type === 'base64' ? encoded : encoded.replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+    } finally {
+      bytes.fill(0);
+    }
   }
 
   const groups = alphabetGroups(options);
@@ -125,6 +136,8 @@ export function generate(options) {
 
 export const presets = Object.freeze({
   alphanumeric: null,
+  base64: Object.freeze({type: 'base64'}),
+  base64url: Object.freeze({type: 'base64url'}),
   uuid: Object.freeze({type: 'uuid', length: 36}),
   pin: Object.freeze({length: 8, customEnabled: true, custom: '0123456789'}),
   hex: Object.freeze({length: 32, customEnabled: true, custom: '0123456789abcdef'}),
@@ -137,6 +150,12 @@ export function isValueType(type) {
 export function generationOptions(options) {
   if (!isValueType(options.type)) return options;
   const preset = presets[options.type];
+  if (options.type === 'base64' || options.type === 'base64url') {
+    const byteLength = options.tokenBytes;
+    const length = options.type === 'base64' ? 4 * Math.ceil(byteLength / 3) : Math.ceil(byteLength * 4 / 3);
+    return {...preset, byteLength, length};
+  }
+  if (options.type === 'pin') return {...preset, length: options.pinLength ?? preset.length};
   if (options.type !== 'uuid') return preset ?? options;
 
   const uuidWrapper = normalizeUuidWrapper(options.uuidWrapper);

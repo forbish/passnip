@@ -16,7 +16,11 @@ The app is maintained directly in `dist/`; there is no frontend build step. The 
 
 ## Strength estimates
 
-The indicator estimates entropy for the next generated value, not a cracking time. Ratings are weak below 40 bits, fair below 64 bits, and strong at 64 bits or more. Character selection is uniform; inclusion–exclusion accounts for requiring each selected character type. When the length is smaller than the number of selected types, generation uses their combined alphabet without requiring every type. PINs have about 26 bits, hex values 128 bits, and version 4 UUIDs 122 bits.
+The indicator estimates entropy for the current settings, not a cracking time. Ratings are weak below 40 bits, fair below 64 bits, and strong at 64 bits or more. Character selection is uniform; inclusion–exclusion accounts for requiring each selected character type. When the length is smaller than the number of selected types, generation uses their combined alphabet without requiring every type. PINs have approximately 3.32 bits per digit, hex values 128 bits, and version 4 UUIDs 122 bits.
+
+Base64 and unpadded Base64url encode random bytes; the length control counts bytes and entropy is exactly eight bits per byte. The default is 32 bytes (256 bits). For JWT HMAC keys, use at least 32 bytes for HS256, 48 for HS384, or 64 for HS512, and follow the consuming application’s encoding requirements. These are shared secrets, not signed JWTs.
+
+Visibility stays selected for the session and is restored on a later visit only when Save settings is enabled. Generated values are never saved. Every generation setting immediately replaces the current value.
 
 ## Repository policy
 

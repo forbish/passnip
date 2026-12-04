@@ -64,10 +64,13 @@
   <section class="panel settings" aria-labelledby="settings-heading">
     <div class="settings-heading">
       <h2 id="settings-heading">Settings</h2>
-      <div id="strength" class="strength-dots" role="img" tabindex="0" aria-label="Unavailable" data-tooltip="Estimated entropy for the next value">
-        <span class="strength-light weak" aria-hidden="true"></span>
-        <span class="strength-light fair" aria-hidden="true"></span>
-        <span class="strength-light strong" aria-hidden="true"></span>
+      <div class="strength-summary">
+        <small>Strength</small>
+        <button id="strength" class="strength-dots" type="button" aria-label="Unavailable" data-tooltip="Estimated entropy for the current settings">
+          <span class="strength-light weak" aria-hidden="true"></span>
+          <span class="strength-light fair" aria-hidden="true"></span>
+          <span class="strength-light strong" aria-hidden="true"></span>
+        </button>
       </div>
     </div>
     <div class="settings-fields">
@@ -75,7 +78,9 @@
         <label for="value-type">Type</label>
         <select id="value-type">
           <option value="alphanumeric">Alphanumeric</option>
-          <option value="pin">PIN · 8 digits</option>
+          <option value="pin">PIN</option>
+          <option value="base64">Base64 secret</option>
+          <option value="base64url">Base64url secret</option>
           <option value="hex">Hex · 32 characters</option>
           <option value="uuid">UUID / GUID · v4</option>
         </select>
@@ -90,14 +95,14 @@
         </select>
       </div>
       <div id="length-field" class="length-heading">
-        <label for="length-number">Length</label>
+        <label id="length-label" for="length-number">Length</label>
         <input id="length-number" type="number" min="1" max="32768" value="32" inputmode="numeric">
       </div>
     </div>
+    <div id="length-control" class="length">
+      <input id="length-slider" aria-label="Value length" type="range" min="0" max="1500" value="500" aria-valuetext="32 characters">
+    </div>
     <div id="modifiers">
-      <div class="length">
-        <input id="length-slider" aria-label="Password length" type="range" min="0" max="1500" value="500" aria-valuetext="32 characters">
-      </div>
       <div class="classes">
         <label class="row">Uppercase <small>A–Z</small><input id="upper" type="checkbox" role="switch" checked></label>
         <label class="row">Lowercase <small>a–z</small><input id="lower" type="checkbox" role="switch" checked></label>

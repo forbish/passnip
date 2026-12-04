@@ -22,14 +22,14 @@ const saveSettings = byId('save-settings');
 const characterSwitches = ['upper', 'lower', 'digits', 'symbols'];
 const switches = [...characterSwitches, 'exclude', 'customEnabled'];
 const options = {...defaults};
-const valueLabels = {alphanumeric: 'Password', pin: 'PIN', hex: 'Hex value', uuid: 'UUID / GUID'};
+const valueLabels = {alphanumeric: 'Password', pin: 'PIN', hex: 'Hex value', base64: 'Base64 secret', base64url: 'Base64url secret', uuid: 'UUID / GUID'};
 
 let current = null;
 let currentLength = 0;
-let revealed = false;
-let revealTimer;
+let tooltipTimer;
 let clipboardPending = false;
 let copySequence = 0;
+let generation = 0;
 
 saveSettings.checked = false;
 try {
@@ -40,11 +40,13 @@ try {
   if (stored?.backgroundMode === 'light' || stored?.backgroundMode === 'dark') options.backgroundMode = stored.backgroundMode;
   if (isValueType(stored?.type)) options.type = stored.type;
   options.uuidWrapper = normalizeUuidWrapper(stored?.uuidWrapper);
-  for (const key of switches) {
+  for (const key of [...switches, 'revealed']) {
     if (typeof stored?.[key] === 'boolean') options[key] = stored[key];
   }
-  if (Number.isInteger(stored?.length) && stored.length >= minLength && stored.length <= maxLength) {
-    options.length = stored.length;
+  for (const key of ['length', 'pinLength', 'tokenBytes']) {
+    if (Number.isInteger(stored?.[key]) && stored[key] >= minLength && stored[key] <= maxLength) {
+      options[key] = stored[key];
+    }
   }
   if (typeof stored?.custom === 'string') options.custom = stored.custom.slice(0, 1024);
 } catch {
@@ -111,6 +113,7 @@ if (systemDark.addEventListener) systemDark.addEventListener('change', renderBac
 else systemDark.addListener(renderBackground);
 
 function renderOutput() {
+  const revealed = options.revealed && current !== null;
   const length = currentLength || generationOptions(options).length;
   const label = valueLabels[options.type];
   outputHeading.textContent = label;
@@ -126,19 +129,8 @@ function renderOutput() {
   revealButton.disabled = !currentLength;
 }
 
-function resetReveal() {
-  clearTimeout(revealTimer);
-  revealed = false;
-}
-
-function hideValue() {
-  if (!revealed) return;
-  resetReveal();
-  renderOutput();
-}
-
 function regenerate() {
-  resetReveal();
+  generation++;
   current = null;
   currentLength = 0;
   status.textContent = '';
@@ -157,8 +149,9 @@ function renderOptions() {
   uuidWrapper.value = options.uuidWrapper;
   byId('uuid-format').hidden = options.type !== 'uuid';
   byId('modifiers').hidden = options.type !== 'alphanumeric';
-  byId('length-field').hidden = options.type !== 'alphanumeric';
-  slider.value = lengthToSlider(options.length);
+  const editableLength = !['uuid', 'hex'].includes(options.type);
+  byId('length-field').hidden = byId('length-control').hidden = !editableLength;
+  slider.value = lengthToSlider(selectedLength());
   renderLength();
   for (const key of switches) byId(key).checked = options[key];
   for (const key of characterSwitches) byId(key).disabled = options.customEnabled;
@@ -170,71 +163,91 @@ function renderStrength() {
   const score = bits === null ? null : Math.floor(bits);
   const rating = score === null ? 'Unavailable' : score < 40 ? 'Weak' : score < 64 ? 'Fair' : 'Strong';
   strength.dataset.rating = rating.toLowerCase();
-  strength.setAttribute('aria-label', rating);
   strength.dataset.tooltip = score === null ? 'Choose a usable character set.' :
-    rating + ': about ' + score + ' bits of entropy for the next value.';
+    rating + ': about ' + score + ' bits of entropy.';
+  strength.setAttribute('aria-label', 'Strength. ' + strength.dataset.tooltip);
+}
+
+function lengthKey() {
+  return options.type === 'pin' ? 'pinLength' :
+    options.type === 'base64' || options.type === 'base64url' ? 'tokenBytes' : 'length';
+}
+
+function selectedLength() {
+  return options[lengthKey()];
+}
+
+function applySettings() {
+  regenerate();
+  saveOptions();
 }
 
 function renderLength() {
-  number.value = options.length;
-  slider.setAttribute('aria-valuetext', options.length + ' characters');
+  const unit = lengthKey() === 'tokenBytes' ? 'bytes' : 'characters';
+  byId('length-label').textContent = unit === 'bytes' ? 'Bytes' : 'Length';
+  number.value = selectedLength();
+  slider.setAttribute('aria-label', unit === 'bytes' ? 'Secret bytes' : 'Value length');
+  slider.setAttribute('aria-valuetext', selectedLength() + ' ' + unit);
   renderStrength();
 }
 
-function setExactLength() {
-  if (Number.isFinite(number.valueAsNumber)) options.length = normalizeLength(number.valueAsNumber);
-  slider.value = lengthToSlider(options.length);
+function setExactLength(commit = false) {
+  const value = number.valueAsNumber;
+  if (!commit && (!Number.isInteger(value) || value < minLength || value > maxLength)) return;
+  const previous = selectedLength();
+  if (Number.isFinite(value)) options[lengthKey()] = normalizeLength(value);
+  slider.value = lengthToSlider(selectedLength());
   renderLength();
-  saveOptions();
+  if (selectedLength() !== previous) applySettings();
 }
 
 type.addEventListener('change', () => {
   if (!isValueType(type.value)) return;
   options.type = type.value;
   renderOptions();
-  regenerate();
-  saveOptions();
+  applySettings();
 });
 uuidWrapper.addEventListener('change', () => {
   options.uuidWrapper = normalizeUuidWrapper(uuidWrapper.value);
-  regenerate();
-  saveOptions();
+  applySettings();
 });
 slider.addEventListener('input', () => {
-  options.length = sliderToLength(slider.valueAsNumber);
+  options[lengthKey()] = sliderToLength(slider.valueAsNumber);
   renderLength();
+  applySettings();
 });
 slider.addEventListener('change', () => saveOptions());
-number.addEventListener('change', setExactLength);
+number.addEventListener('input', () => setExactLength());
+number.addEventListener('change', () => setExactLength(true));
 number.addEventListener('keydown', event => {
-  if (event.key === 'Enter') setExactLength();
+  if (event.key === 'Enter') setExactLength(true);
 });
 for (const key of switches) {
   byId(key).addEventListener('change', event => {
     options[key] = event.target.checked;
     renderOptions();
-    saveOptions();
+    applySettings();
   });
 }
 custom.value = options.custom;
 custom.addEventListener('input', () => {
   options.custom = custom.value;
   renderStrength();
-  saveOptions();
+  applySettings();
 });
 
 async function copyCurrent() {
   const sequence = ++copySequence;
-  resetReveal();
+  const copiedGeneration = generation;
   clipboardPending = true;
   renderOutput();
   status.textContent = 'Copying…';
   try {
     // Keep the native Clipboard API call inside the button's user gesture.
     await navigator.clipboard.writeText(current);
-    if (sequence === copySequence) status.textContent = 'Copied to clipboard.';
+    if (sequence === copySequence && copiedGeneration === generation) status.textContent = 'Copied to clipboard.';
   } catch {
-    if (sequence === copySequence) status.textContent = 'Clipboard unavailable. Try Copy again.';
+    if (sequence === copySequence && copiedGeneration === generation) status.textContent = 'Clipboard unavailable. Try Copy again.';
   } finally {
     if (sequence === copySequence) {
       clipboardPending = false;
@@ -249,21 +262,31 @@ copyButton.addEventListener('click', () => {
 });
 revealButton.addEventListener('click', () => {
   if (!current) return;
-  if (revealed) {
-    hideValue();
-    return;
-  }
-  revealed = true;
+  options.revealed = !options.revealed;
   renderOutput();
-  revealTimer = setTimeout(hideValue, 15000);
+  saveOptions();
 });
 
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) hideValue();
+function closeStrength() {
+  clearTimeout(tooltipTimer);
+  strength.dataset.open = 'false';
+}
+
+strength.addEventListener('click', () => {
+  const open = strength.dataset.open !== 'true';
+  closeStrength();
+  strength.dataset.open = String(open);
+  if (open) tooltipTimer = setTimeout(closeStrength, 7000);
 });
-window.addEventListener('blur', hideValue);
+strength.addEventListener('blur', closeStrength);
+strength.addEventListener('focus', () => { delete strength.dataset.open; });
+strength.addEventListener('pointerenter', () => { delete strength.dataset.open; });
+strength.addEventListener('keydown', event => {
+  if (event.key === 'Escape') closeStrength();
+});
+
 window.addEventListener('pagehide', () => {
-  resetReveal();
+  closeStrength();
   current = null;
   currentLength = 0;
   clipboardPending = false;
