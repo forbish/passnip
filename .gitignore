@@ -1,3 +1,7 @@
+# The maintained static app is source, not generated build output.
+!dist/
+!dist/**
+
 node_modules/
 coverage/
 *.log
@@ -12,10 +16,6 @@ coverage/
 *.kdbx
 *.zip
 *.tar
-
-# The maintained static app is source, not generated build output.
-!dist/
-!dist/**
 
 # Local research for a separate native app.
 docs/password-manager-integration.md
