@@ -67,7 +67,9 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           mkdir release
-          git archive --format=tar.gz -o "release/passnip-$VERSION.tar.gz" HEAD dist
+          paths=(dist)
+          if git cat-file -e HEAD:LICENSE 2>/dev/null; then paths+=(LICENSE); fi
+          git archive --format=tar.gz -o "release/passnip-$VERSION.tar.gz" HEAD "${paths[@]}"
           (cd release && sha256sum "passnip-$VERSION.tar.gz" > SHA256SUMS)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.version.outputs.publish == 'true' || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && github.ref_protected)
