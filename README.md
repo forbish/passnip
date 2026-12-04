@@ -1,6 +1,6 @@
 # Passnip
 
-A browser-based password, PIN, hex, and UUID generator. Values stay hidden until revealed.
+A browser-based password, PIN, token, hex, and UUID generator. Values stay hidden until revealed.
 
 ![Passnip](docs/screenshot.webp)
 

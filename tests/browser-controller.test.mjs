@@ -72,32 +72,31 @@ test('generates on load, copies on demand, and regenerates without copying', asy
   assert.ok(!app.containsSecret());
 });
 
-test('reveal is explicit and clears on timeout, blur, and page hide', () => {
+test('visibility stays selected across regeneration and clears the value on page hide', () => {
   const app = mount(null, undefined);
   app.act('reveal:click');
   assert.equal(app.node('placeholder').textContent, app.credential(1));
   assert.equal(app.node('placeholder')['aria-hidden'], 'false');
-  assert.equal(app.timeout().delay, 15000);
-  app.timeout().callback();
-  assert.ok(!app.containsSecret());
-  app.act('reveal:click');
-  app.act('blur');
-  assert.ok(!app.containsSecret());
-  app.act('reveal:click');
+  app.act('generate:click');
+  assert.equal(app.node('placeholder').textContent, app.credential(2));
+  assert.equal(app.stored(), null);
   app.act('pagehide');
   assert.ok(!app.containsSecret());
   assert.equal(app.node('copy').disabled, true);
+  app.act('pageshow', {persisted: true});
+  assert.equal(app.node('placeholder').textContent, app.credential(3));
+  app.act('reveal:click');
+  assert.ok(!app.containsSecret());
 });
 
-test('switching preset replaces the value, hides it, and restores modifiers on return', () => {
+test('switching preset replaces the value, keeps visibility, and restores modifiers on return', () => {
   const app = mount(null, undefined);
   app.act('reveal:click');
   app.node('value-type').value = 'pin';
   app.act('value-type:change');
   assert.equal(app.node('modifiers').hidden, true);
-  assert.equal(app.node('placeholder').textContent, '*'.repeat(8));
+  assert.equal(app.node('placeholder').textContent, app.credential(2));
   assert.equal(app.count(), 2);
-  assert.ok(!app.containsSecret());
   app.node('value-type').value = 'alphanumeric';
   app.act('value-type:change');
   assert.equal(app.node('modifiers').hidden, false);
@@ -139,6 +138,8 @@ test('slider reports a snapped length without resetting the dragged position', (
   slider.valueAsNumber = lengthToSlider(96) + 2;
   slider.value = slider.valueAsNumber;
   app.act('length-slider:input');
+  assert.equal(app.count(), 2);
+  assert.equal(app.node('placeholder').textContent, '*'.repeat(96));
   assert.equal(slider.value, slider.valueAsNumber);
   assert.equal(slider['aria-valuetext'], '96 characters');
   assert.equal(app.node('length-number').value, 96);
@@ -170,7 +171,7 @@ test('hidden mask leaves truncation to the layout and bounds long placeholders',
   }
 });
 
-test('strength follows pending length and custom settings while the current password stays hidden', () => {
+test('strength and the current value follow length and custom settings immediately', () => {
   const app = mount(null, undefined);
   assert.equal(app.node('strength').dataset.rating, 'strong');
   app.node('length-number').valueAsNumber = 8;
@@ -180,8 +181,9 @@ test('strength follows pending length and custom settings while the current pass
   assert.equal(app.node('strength').dataset.rating, 'unavailable');
   app.node('custom').value = 'ab';
   app.act('custom:input');
-  assert.equal(app.node('strength')['aria-label'], 'Weak');
-  assert.equal(app.node('placeholder').textContent, '*'.repeat(32));
+  assert.match(app.node('strength')['aria-label'], /Strength. Weak/);
+  assert.equal(app.node('placeholder').textContent, '*'.repeat(8));
+  assert.equal(app.count(), 4);
   assert.ok(!app.containsSecret());
 });
 
@@ -252,4 +254,91 @@ test('an open tab cannot recreate preferences after another tab revokes consent'
     storageArea: notifiedTab.storage,
   });
   assert.equal(notifiedTab.node('save-settings').checked, false);
+});
+
+test('visibility is saved only with consent and copying keeps it selected', async () => {
+  const app = mount(null, {writeText: async () => {}});
+  app.act('reveal:click');
+  assert.equal(app.stored(), null);
+  app.optIn();
+  const saved = JSON.parse(app.stored());
+  assert.equal(saved.revealed, true);
+  assert.ok(!app.stored().includes(synthetic));
+  const restored = mount(app.stored(), undefined);
+  assert.equal(restored.node('placeholder').textContent, restored.credential(1));
+  app.act('copy:click');
+  await flush();
+  assert.equal(app.node('placeholder').textContent, app.credential(1));
+  app.act('reveal:click');
+  assert.equal(JSON.parse(app.stored()).revealed, false);
+  assert.ok(!mount(JSON.stringify({...saved, saveSettings:false})).containsSecret());
+});
+
+test('strength tooltip opens on tap, dismisses on a second tap, and times out', () => {
+  const app = mount(null);
+  app.act('strength:click');
+  assert.equal(app.node('strength').dataset.open, 'true');
+  assert.equal(app.timeout().delay, 7000);
+  app.timeout().callback();
+  assert.equal(app.node('strength').dataset.open, 'false');
+  app.act('strength:click');
+  app.act('strength:click');
+  assert.equal(app.node('strength').dataset.open, 'false');
+});
+
+test('PIN length is editable, regenerates immediately, and survives saving', () => {
+  const app = mount(null);
+  app.node('value-type').value = 'pin';
+  app.act('value-type:change');
+  assert.equal(app.node('length-field').hidden, false);
+  assert.equal(app.node('length-number').value, 8);
+  app.node('length-number').valueAsNumber = 4;
+  app.act('length-number:change');
+  assert.equal(app.node('placeholder').textContent, '****');
+  assert.equal(app.count(), 3);
+  app.optIn();
+  assert.equal(mount(app.stored()).node('length-number').value, 4);
+});
+
+test('numeric input allows clearing and immediately generates for a valid replacement', () => {
+  const app = mount(null);
+  app.node('length-number').value = '';
+  app.node('length-number').valueAsNumber = NaN;
+  app.act('length-number:input');
+  assert.equal(app.node('length-number').value, '');
+  assert.equal(app.count(), 1);
+  app.node('length-number').valueAsNumber = 24;
+  app.act('length-number:input');
+  assert.equal(app.node('placeholder').textContent, '*'.repeat(24));
+  assert.equal(app.count(), 2);
+  app.act('length-number:change');
+  assert.equal(app.count(), 2);
+});
+
+test('a pending copy cannot report success for a value replaced by settings', async () => {
+  let complete;
+  const app = mount(null, {writeText: () => new Promise(resolve => { complete = resolve; })});
+  app.act('copy:click');
+  app.node('length-number').valueAsNumber = 24;
+  app.act('length-number:change');
+  complete();
+  await flush();
+  assert.equal(app.node('status').textContent, '');
+  assert.equal(app.node('copy').disabled, false);
+});
+
+test('Base64 byte settings regenerate, report entropy, and restore with consent', () => {
+  const app = mount(null);
+  app.node('value-type').value = 'base64url';
+  app.act('value-type:change');
+  assert.equal(app.node('length-label').textContent, 'Bytes');
+  assert.match(app.node('strength').dataset.tooltip, /256 bits/);
+  app.node('length-number').valueAsNumber = 64;
+  app.act('length-number:input');
+  assert.equal(app.node('placeholder').textContent, '*'.repeat(86));
+  assert.match(app.node('strength').dataset.tooltip, /512 bits/);
+  app.optIn();
+  const restored = mount(app.stored());
+  assert.equal(restored.node('value-type').value, 'base64url');
+  assert.equal(restored.node('length-number').value, 64);
 });
