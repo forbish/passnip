@@ -34,6 +34,37 @@ Branch protection must be active before `main` images publish. Publishing uses t
 
 To recover a failed numbered release with a corrected workflow, run **Verify** from protected `main` and set `release_tag` to the existing tag. The workflow checks out and tests that tag's source, validates its version and ancestry, and publishes images labelled with its actual commit. It does not move the tag. OCI provenance attestations are retained and excluded from the runnable-platform count.
 
+## GitHub settings baseline
+
+Reviewed 6 December 2026. Settings live in GitHub; the branch and version-tag rulesets are also recorded in [main-ruleset.json](.github/main-ruleset.json) and [release-ruleset.json](.github/release-ruleset.json). Editing those files alone does not apply a GitHub policy change.
+
+| Area | Configuration |
+| --- | --- |
+| Features | Issues and pull requests enabled. Wiki, Projects tab, Discussions, GitHub Pages, sponsorships, and template mode disabled. Documentation stays in Git. |
+| Main | Up-to-date PR, resolved discussions, required Actions `verify` check, and CodeQL merge protection for high/critical security alerts and error-severity alerts. No bypass actors; no force pushes or deletion. Separate approval count remains zero for solo maintenance. |
+| Merging | Squash only, PR title and description as the commit message, auto-merge enabled, branch-update suggestions enabled, merged branches deleted. |
+| Version tags | Existing and future `v*` tags cannot be updated or deleted. New tag creation remains allowed. |
+| Releases | Immutability enabled for future publications. Build and upload all assets while the release is a draft, then publish. Fix a published release with a new version. |
+| Actions | GitHub-owned actions only, full commit SHA pins required, read-only default token, no workflow PR approvals, maintainer approval for all external fork workflows. Existing Renovate PRs originate in this repository. |
+| Security | Dependency graph, Dependabot vulnerability/security updates and malware alerts, secret scanning, push protection, and private reporting enabled. CodeQL default setup covers JavaScript, Go, and Actions, including weekly scans. Paid AI scans and agentic autofix remain off. |
+| Retention | Repository logs/checks retain the existing 90-day policy. Intermediate image artifacts expire after one day; published releases and images are retained. |
+| Social preview | `docs/social-preview.png` is a screenshot of the site scaled to 1280×640. Upload it through Settings → General → Social preview when replacing it. |
+
+Release immutability is not retroactive: v1.0.0–v1.2.0 release assets remain mutable, although their tags are protected by the version-tag ruleset. It also does not lock GHCR image tags; deploy by digest when that guarantee is needed. The release workflow skips already-published versions before changing their numbered images.
+
+CodeQL alert [#1](https://github.com/forbish/passnip/security/code-scanning/1) was reviewed against 317b293 and dismissed as a false positive: the password-named localStorage key contains whitelisted preferences, while generated values remain in the separate `current` variable. The detection rule stays enabled. Generic secret patterns and automatic partner-token validity checks remain disabled; the current public-repository settings UI does not expose them.
+
+Only the owner has direct collaborator access. No deploy keys, repository webhooks, Actions secrets/variables, or custom runners were present at review. Installed Apps include Codex, Renovate, Trunk, Cloudflare Workers and Pages, Komodo Webhook Manager, and Mermaid Diagram Sync Assistant. App access was retained: confirm which integrations are still needed before restricting their repository selection, rather than uninstalling them account-wide.
+
+Use the repository Settings pages to review the baseline, or inspect the corresponding API state:
+
+```sh
+gh api repos/forbish/passnip/immutable-releases
+gh api repos/forbish/passnip/actions/permissions
+gh api repos/forbish/passnip/code-scanning/default-setup
+gh api repos/forbish/passnip/rulesets
+```
+
 ## Dependency updates
 
 [Renovate](.github/renovate.json) opens weekly update PRs for Docker images, pinned GitHub Actions, and supported Node.js/Go version files. Minor, patch, digest, and pin updates enable GitHub auto-merge after required checks pass. Major updates require a maintainer to review the upstream changelog, make any adjustments, and merge manually. Auto-merge does not provide human changelog review.
