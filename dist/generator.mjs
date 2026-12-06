@@ -76,7 +76,7 @@ export function randomIndex(size, next) {
 }
 
 export function normalizeUuidWrapper(wrapper) {
-  return ["<>", "[]", "{}"].includes(wrapper) ? wrapper : "";
+  return ["<>", "[]", "{}"].find((allowed) => allowed === wrapper) ?? "";
 }
 
 function randomUuid() {

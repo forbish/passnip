@@ -67,12 +67,15 @@ try {
   const stored = saved?.saveSettings === true ? saved : null;
   saveSettings.checked = stored !== null;
   if (saved !== null && stored === null) localStorage.removeItem(preferenceKey);
-  if (stored?.backgroundMode === "light" || stored?.backgroundMode === "dark")
-    options.backgroundMode = stored.backgroundMode;
-  if (isValueType(stored?.type)) options.type = stored.type;
+  options.backgroundMode = ["light", "dark"].find(
+    (mode) => mode === stored?.backgroundMode,
+  );
+  options.type =
+    Object.keys(valueLabels).find((type) => type === stored?.type) ??
+    defaults.type;
   options.uuidWrapper = normalizeUuidWrapper(stored?.uuidWrapper);
   for (const key of savedSwitches) {
-    if (typeof stored?.[key] === "boolean") options[key] = stored[key];
+    if (typeof stored?.[key] === "boolean") options[key] = stored[key] === true;
   }
   for (const key of savedLengths) {
     if (
@@ -80,7 +83,7 @@ try {
       stored[key] >= minLength &&
       stored[key] <= maxLength
     ) {
-      options[key] = stored[key];
+      options[key] = normalizeLength(stored[key]);
     }
   }
   if (stored && ("custom" in stored || "customEnabled" in stored))
