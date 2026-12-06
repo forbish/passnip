@@ -357,6 +357,29 @@ test("an open tab cannot recreate preferences after another tab revokes consent"
   assert.equal(notifiedTab.node("save-settings").checked, false);
 });
 
+test("saved preferences exclude custom characters and scrub legacy copies", () => {
+  const app = mount(
+    JSON.stringify({
+      saveSettings: true,
+      length: 24,
+      customEnabled: true,
+      custom: synthetic,
+    }),
+  );
+  assert.equal(app.node("length-number").value, 24);
+  assert.equal(app.node("customEnabled").checked, false);
+  assert.equal(app.node("custom").value, "");
+  assert.ok(!app.stored().includes(synthetic));
+
+  app.act("customEnabled:change", { target: { checked: true } });
+  app.node("custom").value = synthetic;
+  app.act("custom:input");
+  const saved = JSON.parse(app.stored());
+  assert.equal(Object.hasOwn(saved, "custom"), false);
+  assert.equal(Object.hasOwn(saved, "customEnabled"), false);
+  assert.equal(saved.saveSettings, true);
+});
+
 test("visibility is saved only with consent and copying keeps it selected", async () => {
   const app = mount(null, { writeText: async () => {} });
   app.act("reveal:click");

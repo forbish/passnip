@@ -34,6 +34,15 @@ const status = byId("status");
 const strength = byId("strength");
 const saveSettings = byId("save-settings");
 const characterSwitches = ["upper", "lower", "digits", "symbols"];
+const savedSwitches = [...characterSwitches, "exclude", "revealed"];
+const savedLengths = ["length", "pinLength", "tokenBytes"];
+const savedFields = [
+  ...savedSwitches,
+  ...savedLengths,
+  "backgroundMode",
+  "type",
+  "uuidWrapper",
+];
 const switches = [...characterSwitches, "exclude", "customEnabled"];
 const options = { ...defaults };
 const valueLabels = {
@@ -62,10 +71,10 @@ try {
     options.backgroundMode = stored.backgroundMode;
   if (isValueType(stored?.type)) options.type = stored.type;
   options.uuidWrapper = normalizeUuidWrapper(stored?.uuidWrapper);
-  for (const key of [...switches, "revealed"]) {
+  for (const key of savedSwitches) {
     if (typeof stored?.[key] === "boolean") options[key] = stored[key];
   }
-  for (const key of ["length", "pinLength", "tokenBytes"]) {
+  for (const key of savedLengths) {
     if (
       Number.isInteger(stored?.[key]) &&
       stored[key] >= minLength &&
@@ -74,8 +83,8 @@ try {
       options[key] = stored[key];
     }
   }
-  if (typeof stored?.custom === "string")
-    options.custom = stored.custom.slice(0, 1024);
+  if (stored && ("custom" in stored || "customEnabled" in stored))
+    saveOptions();
 } catch {
   // Generation works without local storage.
 }
@@ -99,10 +108,9 @@ function saveOptions(enable = false) {
       saveSettings.checked = false;
       return;
     }
-    localStorage.setItem(
-      preferenceKey,
-      JSON.stringify({ ...options, saveSettings: true }),
-    );
+    const preferences = { saveSettings: true };
+    for (const key of savedFields) preferences[key] = options[key];
+    localStorage.setItem(preferenceKey, JSON.stringify(preferences));
   } catch {
     saveSettings.checked = false;
     clearSavedOptions();

@@ -22,7 +22,7 @@ The indicator estimates entropy for the current settings, not a cracking time. R
 
 Base64 and unpadded Base64url encode random bytes; the length control counts bytes and entropy is exactly eight bits per byte. The default is 32 bytes (256 bits). For JWT HMAC keys, use at least 32 bytes for HS256, 48 for HS384, or 64 for HS512, and follow the consuming application’s encoding requirements. These are shared secrets, not signed JWTs.
 
-Visibility stays selected for the session and is restored on a later visit only when Save settings is enabled. Generated values are never saved. Every generation setting immediately replaces the current value.
+Visibility stays selected for the session and is restored on a later visit only when Save settings is enabled. Generated values and custom characters stay in memory for the session. Every generation setting immediately replaces the current value.
 
 ## Repository policy
 
