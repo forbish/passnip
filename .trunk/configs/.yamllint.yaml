@@ -1,0 +1,5 @@
+rules:
+  # Prettier owns quote style, including optional quotes in workflow YAML.
+  key-duplicates: {}
+  octal-values:
+    forbid-implicit-octal: true

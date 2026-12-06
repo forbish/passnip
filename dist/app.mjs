@@ -1,28 +1,49 @@
-import {defaults, estimatePasswordBits, generate, generationOptions, normalizeUuidWrapper, isValueType} from './generator.mjs';
+import {
+  defaults,
+  estimatePasswordBits,
+  generate,
+  generationOptions,
+  normalizeUuidWrapper,
+  isValueType,
+} from "./generator.mjs";
 
-import {lengthToSlider, maxLength, minLength, normalizeLength, sliderMax, sliderToLength} from './length.mjs';
+import {
+  lengthToSlider,
+  maxLength,
+  minLength,
+  normalizeLength,
+  sliderMax,
+  sliderToLength,
+} from "./length.mjs";
 
-const preferenceKey = 'blind-password.preferences.v1';
-const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
-const byId = id => document.getElementById(id);
-const backgroundButton = byId('background-mode');
-const slider = byId('length-slider');
-const number = byId('length-number');
-const custom = byId('custom');
-const type = byId('value-type');
-const uuidWrapper = byId('uuid-wrapper');
-const output = byId('placeholder');
-const outputHeading = byId('password-heading');
-const revealButton = byId('reveal');
-const generateButton = byId('generate');
-const copyButton = byId('copy');
-const status = byId('status');
-const strength = byId('strength');
-const saveSettings = byId('save-settings');
-const characterSwitches = ['upper', 'lower', 'digits', 'symbols'];
-const switches = [...characterSwitches, 'exclude', 'customEnabled'];
-const options = {...defaults};
-const valueLabels = {alphanumeric: 'Password', pin: 'PIN', hex: 'Hex value', base64: 'Base64 secret', base64url: 'Base64url secret', uuid: 'UUID / GUID'};
+const preferenceKey = "blind-password.preferences.v1";
+const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+const byId = (id) => document.getElementById(id);
+const backgroundButton = byId("background-mode");
+const slider = byId("length-slider");
+const number = byId("length-number");
+const custom = byId("custom");
+const type = byId("value-type");
+const uuidWrapper = byId("uuid-wrapper");
+const output = byId("placeholder");
+const outputHeading = byId("password-heading");
+const revealButton = byId("reveal");
+const generateButton = byId("generate");
+const copyButton = byId("copy");
+const status = byId("status");
+const strength = byId("strength");
+const saveSettings = byId("save-settings");
+const characterSwitches = ["upper", "lower", "digits", "symbols"];
+const switches = [...characterSwitches, "exclude", "customEnabled"];
+const options = { ...defaults };
+const valueLabels = {
+  alphanumeric: "Password",
+  pin: "PIN",
+  hex: "Hex value",
+  base64: "Base64 secret",
+  base64url: "Base64url secret",
+  uuid: "UUID / GUID",
+};
 
 let current = null;
 let currentLength = 0;
@@ -37,18 +58,24 @@ try {
   const stored = saved?.saveSettings === true ? saved : null;
   saveSettings.checked = stored !== null;
   if (saved !== null && stored === null) localStorage.removeItem(preferenceKey);
-  if (stored?.backgroundMode === 'light' || stored?.backgroundMode === 'dark') options.backgroundMode = stored.backgroundMode;
+  if (stored?.backgroundMode === "light" || stored?.backgroundMode === "dark")
+    options.backgroundMode = stored.backgroundMode;
   if (isValueType(stored?.type)) options.type = stored.type;
   options.uuidWrapper = normalizeUuidWrapper(stored?.uuidWrapper);
-  for (const key of [...switches, 'revealed']) {
-    if (typeof stored?.[key] === 'boolean') options[key] = stored[key];
+  for (const key of [...switches, "revealed"]) {
+    if (typeof stored?.[key] === "boolean") options[key] = stored[key];
   }
-  for (const key of ['length', 'pinLength', 'tokenBytes']) {
-    if (Number.isInteger(stored?.[key]) && stored[key] >= minLength && stored[key] <= maxLength) {
+  for (const key of ["length", "pinLength", "tokenBytes"]) {
+    if (
+      Number.isInteger(stored?.[key]) &&
+      stored[key] >= minLength &&
+      stored[key] <= maxLength
+    ) {
       options[key] = stored[key];
     }
   }
-  if (typeof stored?.custom === 'string') options.custom = stored.custom.slice(0, 1024);
+  if (typeof stored?.custom === "string")
+    options.custom = stored.custom.slice(0, 1024);
 } catch {
   // Generation works without local storage.
 }
@@ -65,51 +92,68 @@ function saveOptions(enable = false) {
   if (!saveSettings.checked) return;
   try {
     // Another tab can revoke consent before its storage event arrives here.
-    if (!enable && JSON.parse(localStorage.getItem(preferenceKey))?.saveSettings !== true) {
+    if (
+      !enable &&
+      JSON.parse(localStorage.getItem(preferenceKey))?.saveSettings !== true
+    ) {
       saveSettings.checked = false;
       return;
     }
-    localStorage.setItem(preferenceKey, JSON.stringify({...options, saveSettings: true}));
+    localStorage.setItem(
+      preferenceKey,
+      JSON.stringify({ ...options, saveSettings: true }),
+    );
   } catch {
     saveSettings.checked = false;
     clearSavedOptions();
   }
 }
 
-saveSettings.addEventListener('change', () => {
+saveSettings.addEventListener("change", () => {
   if (saveSettings.checked) saveOptions(true);
   else clearSavedOptions();
 });
 
-window.addEventListener('storage', event => {
-  if (event.storageArea === localStorage &&
-      (event.key === null || (event.key === preferenceKey && event.newValue === null))) {
+window.addEventListener("storage", (event) => {
+  if (
+    event.storageArea === localStorage &&
+    (event.key === null ||
+      (event.key === preferenceKey && event.newValue === null))
+  ) {
     saveSettings.checked = false;
   }
 });
 
 function labelIcon(button, label, tooltip = label) {
-  button.setAttribute('aria-label', label);
+  button.setAttribute("aria-label", label);
   button.dataset.tooltip = tooltip;
 }
 
 function activeBackground() {
-  return options.backgroundMode ?? (systemDark.matches ? 'dark' : 'light');
+  return options.backgroundMode ?? (systemDark.matches ? "dark" : "light");
 }
 
 function renderBackground() {
   const mode = activeBackground();
-  const label = mode === 'dark' ? 'Dark background. Switch to light.' : 'Light background. Switch to dark.';
+  const label =
+    mode === "dark"
+      ? "Dark background. Switch to light."
+      : "Light background. Switch to dark.";
   document.documentElement.dataset.background = mode;
-  labelIcon(backgroundButton, label, mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+  labelIcon(
+    backgroundButton,
+    label,
+    mode === "dark" ? "Switch to light mode" : "Switch to dark mode",
+  );
 }
 
-backgroundButton.addEventListener('click', () => {
-  options.backgroundMode = activeBackground() === 'light' ? 'dark' : 'light';
+backgroundButton.addEventListener("click", () => {
+  options.backgroundMode = activeBackground() === "light" ? "dark" : "light";
   renderBackground();
   saveOptions();
 });
-if (systemDark.addEventListener) systemDark.addEventListener('change', renderBackground);
+if (systemDark.addEventListener)
+  systemDark.addEventListener("change", renderBackground);
 else systemDark.addListener(renderBackground);
 
 function renderOutput() {
@@ -118,11 +162,11 @@ function renderOutput() {
   const label = valueLabels[options.type];
   outputHeading.textContent = label;
   // Keep more mask characters than the capped layout can show. CSS clips them to one line.
-  output.textContent = revealed ? current : '*'.repeat(Math.min(length, 256));
-  output.setAttribute('aria-hidden', String(!revealed));
-  labelIcon(revealButton, (revealed ? 'Hide ' : 'Show ') + label.toLowerCase());
-  revealButton.toggleAttribute('data-revealed', revealed);
-  labelIcon(copyButton, 'Copy ' + label.toLowerCase());
+  output.textContent = revealed ? current : "*".repeat(Math.min(length, 256));
+  output.setAttribute("aria-hidden", String(!revealed));
+  labelIcon(revealButton, (revealed ? "Hide " : "Show ") + label.toLowerCase());
+  revealButton.toggleAttribute("data-revealed", revealed);
+  labelIcon(copyButton, "Copy " + label.toLowerCase());
   type.disabled = uuidWrapper.disabled = clipboardPending;
   generateButton.disabled = clipboardPending;
   copyButton.disabled = !currentLength || clipboardPending;
@@ -133,13 +177,16 @@ function regenerate() {
   generation++;
   current = null;
   currentLength = 0;
-  status.textContent = '';
+  status.textContent = "";
   try {
     const settings = generationOptions(options);
     current = generate(settings);
     currentLength = settings.length;
   } catch (error) {
-    status.textContent = error instanceof RangeError ? error.message : 'Secure generation is unavailable.';
+    status.textContent =
+      error instanceof RangeError
+        ? error.message
+        : "Secure generation is unavailable.";
   }
   renderOutput();
 }
@@ -147,30 +194,46 @@ function regenerate() {
 function renderOptions() {
   type.value = options.type;
   uuidWrapper.value = options.uuidWrapper;
-  byId('uuid-format').hidden = options.type !== 'uuid';
-  byId('modifiers').hidden = options.type !== 'alphanumeric';
-  const editableLength = !['uuid', 'hex'].includes(options.type);
-  byId('length-field').hidden = byId('length-control').hidden = !editableLength;
+  byId("uuid-format").hidden = options.type !== "uuid";
+  byId("modifiers").hidden = options.type !== "alphanumeric";
+  const editableLength = !["uuid", "hex"].includes(options.type);
+  byId("length-field").hidden = byId("length-control").hidden = !editableLength;
   slider.value = lengthToSlider(selectedLength());
   renderLength();
   for (const key of switches) byId(key).checked = options[key];
-  for (const key of characterSwitches) byId(key).disabled = options.customEnabled;
-  byId('custom-field').hidden = !options.customEnabled;
+  for (const key of characterSwitches)
+    byId(key).disabled = options.customEnabled;
+  byId("custom-field").hidden = !options.customEnabled;
 }
 
 function renderStrength() {
-  const bits = options.type === 'uuid' ? 122 : estimatePasswordBits(generationOptions(options));
+  const bits =
+    options.type === "uuid"
+      ? 122
+      : estimatePasswordBits(generationOptions(options));
   const score = bits === null ? null : Math.floor(bits);
-  const rating = score === null ? 'Unavailable' : score < 40 ? 'Weak' : score < 64 ? 'Fair' : 'Strong';
+  const rating =
+    score === null
+      ? "Unavailable"
+      : score < 40
+        ? "Weak"
+        : score < 64
+          ? "Fair"
+          : "Strong";
   strength.dataset.rating = rating.toLowerCase();
-  strength.dataset.tooltip = score === null ? 'Choose a usable character set.' :
-    rating + ': about ' + score + ' bits of entropy.';
-  strength.setAttribute('aria-label', 'Strength. ' + strength.dataset.tooltip);
+  strength.dataset.tooltip =
+    score === null
+      ? "Choose a usable character set."
+      : rating + ": about " + score + " bits of entropy.";
+  strength.setAttribute("aria-label", "Strength. " + strength.dataset.tooltip);
 }
 
 function lengthKey() {
-  return options.type === 'pin' ? 'pinLength' :
-    options.type === 'base64' || options.type === 'base64url' ? 'tokenBytes' : 'length';
+  return options.type === "pin"
+    ? "pinLength"
+    : options.type === "base64" || options.type === "base64url"
+      ? "tokenBytes"
+      : "length";
 }
 
 function selectedLength() {
@@ -183,17 +246,24 @@ function applySettings() {
 }
 
 function renderLength() {
-  const unit = lengthKey() === 'tokenBytes' ? 'bytes' : 'characters';
-  byId('length-label').textContent = unit === 'bytes' ? 'Bytes' : 'Length';
+  const unit = lengthKey() === "tokenBytes" ? "bytes" : "characters";
+  byId("length-label").textContent = unit === "bytes" ? "Bytes" : "Length";
   number.value = selectedLength();
-  slider.setAttribute('aria-label', unit === 'bytes' ? 'Secret bytes' : 'Value length');
-  slider.setAttribute('aria-valuetext', selectedLength() + ' ' + unit);
+  slider.setAttribute(
+    "aria-label",
+    unit === "bytes" ? "Secret bytes" : "Value length",
+  );
+  slider.setAttribute("aria-valuetext", selectedLength() + " " + unit);
   renderStrength();
 }
 
 function setExactLength(commit = false) {
   const value = number.valueAsNumber;
-  if (!commit && (!Number.isInteger(value) || value < minLength || value > maxLength)) return;
+  if (
+    !commit &&
+    (!Number.isInteger(value) || value < minLength || value > maxLength)
+  )
+    return;
   const previous = selectedLength();
   if (Number.isFinite(value)) options[lengthKey()] = normalizeLength(value);
   slider.value = lengthToSlider(selectedLength());
@@ -201,36 +271,36 @@ function setExactLength(commit = false) {
   if (selectedLength() !== previous) applySettings();
 }
 
-type.addEventListener('change', () => {
+type.addEventListener("change", () => {
   if (!isValueType(type.value)) return;
   options.type = type.value;
   renderOptions();
   applySettings();
 });
-uuidWrapper.addEventListener('change', () => {
+uuidWrapper.addEventListener("change", () => {
   options.uuidWrapper = normalizeUuidWrapper(uuidWrapper.value);
   applySettings();
 });
-slider.addEventListener('input', () => {
+slider.addEventListener("input", () => {
   options[lengthKey()] = sliderToLength(slider.valueAsNumber);
   renderLength();
   applySettings();
 });
-slider.addEventListener('change', () => saveOptions());
-number.addEventListener('input', () => setExactLength());
-number.addEventListener('change', () => setExactLength(true));
-number.addEventListener('keydown', event => {
-  if (event.key === 'Enter') setExactLength(true);
+slider.addEventListener("change", () => saveOptions());
+number.addEventListener("input", () => setExactLength());
+number.addEventListener("change", () => setExactLength(true));
+number.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") setExactLength(true);
 });
 for (const key of switches) {
-  byId(key).addEventListener('change', event => {
+  byId(key).addEventListener("change", (event) => {
     options[key] = event.target.checked;
     renderOptions();
     applySettings();
   });
 }
 custom.value = options.custom;
-custom.addEventListener('input', () => {
+custom.addEventListener("input", () => {
   options.custom = custom.value;
   renderStrength();
   applySettings();
@@ -241,13 +311,15 @@ async function copyCurrent() {
   const copiedGeneration = generation;
   clipboardPending = true;
   renderOutput();
-  status.textContent = 'Copying…';
+  status.textContent = "Copying…";
   try {
     // Keep the native Clipboard API call inside the button's user gesture.
     await navigator.clipboard.writeText(current);
-    if (sequence === copySequence && copiedGeneration === generation) status.textContent = 'Copied to clipboard.';
+    if (sequence === copySequence && copiedGeneration === generation)
+      status.textContent = "Copied to clipboard.";
   } catch {
-    if (sequence === copySequence && copiedGeneration === generation) status.textContent = 'Clipboard unavailable. Try Copy again.';
+    if (sequence === copySequence && copiedGeneration === generation)
+      status.textContent = "Clipboard unavailable. Try Copy again.";
   } finally {
     if (sequence === copySequence) {
       clipboardPending = false;
@@ -256,11 +328,11 @@ async function copyCurrent() {
   }
 }
 
-generateButton.addEventListener('click', regenerate);
-copyButton.addEventListener('click', () => {
+generateButton.addEventListener("click", regenerate);
+copyButton.addEventListener("click", () => {
   if (current !== null && !clipboardPending) void copyCurrent();
 });
-revealButton.addEventListener('click', () => {
+revealButton.addEventListener("click", () => {
   if (!current) return;
   options.revealed = !options.revealed;
   renderOutput();
@@ -269,32 +341,36 @@ revealButton.addEventListener('click', () => {
 
 function closeStrength() {
   clearTimeout(tooltipTimer);
-  strength.dataset.open = 'false';
+  strength.dataset.open = "false";
 }
 
-strength.addEventListener('click', () => {
-  const open = strength.dataset.open !== 'true';
+strength.addEventListener("click", () => {
+  const open = strength.dataset.open !== "true";
   closeStrength();
   strength.dataset.open = String(open);
   if (open) tooltipTimer = setTimeout(closeStrength, 7000);
 });
-strength.addEventListener('blur', closeStrength);
-strength.addEventListener('focus', () => { delete strength.dataset.open; });
-strength.addEventListener('pointerenter', () => { delete strength.dataset.open; });
-strength.addEventListener('keydown', event => {
-  if (event.key === 'Escape') closeStrength();
+strength.addEventListener("blur", closeStrength);
+strength.addEventListener("focus", () => {
+  delete strength.dataset.open;
+});
+strength.addEventListener("pointerenter", () => {
+  delete strength.dataset.open;
+});
+strength.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeStrength();
 });
 
-window.addEventListener('pagehide', () => {
+window.addEventListener("pagehide", () => {
   closeStrength();
   current = null;
   currentLength = 0;
   clipboardPending = false;
   copySequence++;
-  status.textContent = '';
+  status.textContent = "";
   renderOutput();
 });
-window.addEventListener('pageshow', event => {
+window.addEventListener("pageshow", (event) => {
   if (event.persisted) regenerate();
 });
 

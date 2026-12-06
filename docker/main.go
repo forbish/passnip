@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"io/fs"
 	"log"
 	"net/http"
@@ -38,7 +39,11 @@ func staticHandler(root *os.Root) http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		defer file.Close()
+		defer func() {
+			if err := file.Close(); err != nil {
+				log.Printf("close asset %q: %v", name, err)
+			}
+		}()
 		info, err := file.Stat()
 		if err != nil || !info.Mode().IsRegular() {
 			http.NotFound(w, r)
@@ -59,13 +64,33 @@ func staticHandler(root *os.Root) http.Handler {
 	})
 }
 
+func checkHealth(url string) error {
+	client := http.Client{Timeout: 2 * time.Second}
+	response, err := client.Head(url)
+	if err != nil {
+		return err
+	}
+	if err := response.Body.Close(); err != nil {
+		return err
+	}
+	if response.StatusCode != http.StatusOK {
+		return fmt.Errorf("health check returned HTTP %d", response.StatusCode)
+	}
+	return nil
+}
+
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "healthcheck" {
+		if err := checkHealth("http://127.0.0.1:8080/version.txt"); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+
 	root, err := os.OpenRoot("dist")
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer root.Close()
-
 	server := &http.Server{
 		Addr:              ":8080",
 		Handler:           staticHandler(root),
@@ -74,5 +99,9 @@ func main() {
 		WriteTimeout:      15 * time.Second,
 		IdleTimeout:       30 * time.Second,
 	}
-	log.Fatal(server.ListenAndServe())
+	err = server.ListenAndServe()
+	if closeErr := root.Close(); closeErr != nil {
+		log.Printf("close static root: %v", closeErr)
+	}
+	log.Fatal(err)
 }

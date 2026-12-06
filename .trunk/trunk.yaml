@@ -1,0 +1,155 @@
+# This file controls the behavior of Trunk: https://docs.trunk.io/cli
+# To learn more about the format of this file, see https://docs.trunk.io/reference/trunk-yaml
+version: 0.1
+cli:
+  version: 1.29.0
+# Trunk provides extensibility via plugins. (https://docs.trunk.io/plugins)
+plugins:
+  sources:
+    - id: trunk
+      ref: v1.11.0
+      uri: https://github.com/trunk-io/plugins
+downloads:
+  # Use the published binary instead of Trunk's Go source installer.
+  - name: golangci-lint-binary
+    downloads:
+      - os: { linux: linux, macos: darwin }
+        cpu: { x86_64: amd64, arm_64: arm64 }
+        strip_components: 1
+        url: https://github.com/golangci/golangci-lint/releases/download/v${version}/golangci-lint-${version}-${os}-${cpu}.tar.gz
+      - os: windows
+        cpu: { x86_64: amd64, arm_64: arm64 }
+        strip_components: 1
+        url: https://github.com/golangci/golangci-lint/releases/download/v${version}/golangci-lint-${version}-windows-${cpu}.zip
+tools:
+  enabled:
+    - golangci-lint-binary@2.15.0
+  definitions:
+    - name: golangci-lint-binary
+      download: golangci-lint-binary
+      shims: [golangci-lint]
+      known_good_version: 2.15.0
+# Many linters and tools depend on runtimes - configure them here. (https://docs.trunk.io/runtimes)
+runtimes:
+  enabled:
+    - go@1.21.0
+    - node@22.16.0
+    - python@3.14.4
+# This is the section where you manage your linters. (https://docs.trunk.io/check/configuration)
+lint:
+  disabled: [markdownlint, prettier, renovate]
+  definitions:
+    - name: golangci-lint2
+      tools: [golangci-lint-binary]
+    - name: osv-scanner
+      commands:
+        - name: scan
+          run: osv-scanner scan source --lockfile ${target} --format json
+          # Scan the working tree's real lockfiles on Windows.
+          disable_upstream: true
+    # Let native npm resolve these tools instead of starting npm through Git Bash.
+    - name: markdownlint-local
+      files: [markdown]
+      environment:
+        - name: PATH
+          list: ["${env.PATH}"]
+      commands:
+        - name: lint
+          platforms: [windows]
+          run: npm.cmd exec --yes --ignore-scripts --loglevel=error --package=markdownlint-cli@0.45.0 -- markdownlint ${target} --json
+          output: markdownlint
+          success_codes: [0, 1]
+          batch: true
+        - name: lint
+          run: npm exec --yes --ignore-scripts --loglevel=error --package=markdownlint-cli@0.45.0 -- markdownlint ${target} --json
+          output: markdownlint
+          success_codes: [0, 1]
+          batch: true
+      direct_configs:
+        [
+          .markdownlint.json,
+          .markdownlint.yaml,
+          .markdownlint.yml,
+          .markdownlintrc,
+        ]
+    - name: renovate-local
+      files: [renovate-config]
+      environment:
+        - name: PATH
+          list: ["${env.PATH}"]
+      commands:
+        - name: validate
+          platforms: [windows]
+          run: npm.cmd exec --yes --ignore-scripts --package=renovate@41.173.1 -- renovate-config-validator ${target}
+          output: pass_fail
+          read_output_from: stdout
+          success_codes: [0, 1]
+        - name: validate
+          run: npm exec --yes --ignore-scripts --package=renovate@41.173.1 -- renovate-config-validator ${target}
+          output: pass_fail
+          read_output_from: stdout
+          success_codes: [0, 1]
+    # Use the npm-locked copy until Trunk's Windows installer can launch npm without Bash.
+    - name: prettier-local
+      environment:
+        - name: PATH
+          list: ["${env.PATH}"]
+      files:
+        [
+          typescript,
+          yaml,
+          css,
+          postcss,
+          sass,
+          html,
+          markdown,
+          json,
+          javascript,
+          graphql,
+          prettier_supported_configs,
+        ]
+      commands:
+        - name: format
+          run: 'node "${workspace}/node_modules/prettier/bin/prettier.cjs" --write ${target}'
+          output: rewrite
+          success_codes: [0]
+          batch: true
+          in_place: true
+          formatter: true
+      direct_configs:
+        - .prettierrc
+        - .prettierrc.json
+        - .prettierrc.yml
+        - .prettierrc.yaml
+        - .prettierrc.json5
+        - .prettierrc.js
+        - .prettierrc.cjs
+        - .prettierrc.mjs
+        - prettier.config.js
+        - prettier.config.cjs
+        - prettier.config.mjs
+        - .prettierrc.toml
+        - .prettierignore
+  enabled:
+    - actionlint@1.7.12
+    - checkov@3.4.14
+    - git-diff-check
+    - gofmt@1.20.4
+    - golangci-lint2
+    - grype@0.122.1
+    - hadolint@2.15.1
+    - markdownlint-local
+    - osv-scanner@2.7.1
+    - oxipng@10.2.1
+    - pinact@4.1.1 # The bundled adapter still uses the v4 flag syntax.
+    - prettier-local
+    - renovate-local
+    - trufflehog@3.100.1
+    - yamllint@1.38.0
+actions:
+  disabled:
+    - trunk-announce
+    - trunk-check-pre-push
+    - trunk-fmt-pre-commit
+  enabled:
+    - trunk-upgrade-available

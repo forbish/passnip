@@ -11,5 +11,8 @@
     "check": "node scripts/sync-version.mjs --check && npm test",
     "version:sync": "node scripts/sync-version.mjs",
     "version": "npm run version:sync"
+  },
+  "devDependencies": {
+    "prettier": "3.6.2"
   }
 }
