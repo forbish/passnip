@@ -5,13 +5,13 @@ on:
     branches: [main]
   push:
     branches: [main]
-    tags: ['v*']
+    tags: ["v*"]
   merge_group:
     types: [checks_requested]
-  workflow_dispatch:
+  workflow_dispatch: # checkov:skip=CKV_GHA_7:Recovery selects a source tag whose version and main ancestry are verified.
     inputs:
       release_tag:
-        description: 'Existing vX.Y.Z tag to publish; leave empty to publish main'
+        description: "Existing vX.Y.Z tag to publish; leave empty to publish main"
         required: false
         type: string
 
@@ -40,8 +40,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-      - run: npm ci --ignore-scripts
-      - run: npm run check
       - name: Validate release tag
         id: version
         env:
@@ -61,6 +59,8 @@ jobs:
             exit 1
           fi
           echo "publish=true" >> "$GITHUB_OUTPUT"
+      - run: npm ci --ignore-scripts
+      - run: npm run check
       - name: Package release assets
         if: steps.version.outputs.publish == 'true' || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && github.ref_protected)
         env:
@@ -120,6 +120,7 @@ jobs:
           base="http://$(docker port "$container" 8080/tcp)"
           actual="$(curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$base/version.txt")"
           [[ "$actual" == "$VERSION" ]]
+          docker exec "$container" /app/pwgen healthcheck
           curl -fsS "$base/" | grep -F 'Passnip'
           curl -fsSI "$base/app.mjs" | grep -Ei '^content-type: (text|application)/javascript'
           curl -fsSI "$base/style.css" | grep -Ei '^content-type: text/css'

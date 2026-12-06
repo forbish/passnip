@@ -9,6 +9,21 @@ import (
 	"testing"
 )
 
+func TestCheckHealth(t *testing.T) {
+	for _, status := range []int{http.StatusOK, http.StatusServiceUnavailable} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodHead {
+				t.Errorf("health check used %s, want HEAD", r.Method)
+			}
+			w.WriteHeader(status)
+		}))
+		t.Cleanup(server.Close)
+		if err := checkHealth(server.URL); (err == nil) != (status == http.StatusOK) {
+			t.Errorf("health check for status %d returned %v", status, err)
+		}
+	}
+}
+
 func TestStaticHandler(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
@@ -32,7 +47,11 @@ func TestStaticHandler(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer root.Close()
+	t.Cleanup(func() {
+		if err := root.Close(); err != nil {
+			t.Errorf("close test root: %v", err)
+		}
+	})
 
 	handler := staticHandler(root)
 	for _, tc := range []struct {
@@ -54,7 +73,11 @@ func TestStaticHandler(t *testing.T) {
 			response := httptest.NewRecorder()
 			handler.ServeHTTP(response, httptest.NewRequest(tc.method, tc.route, nil))
 			result := response.Result()
-			defer result.Body.Close()
+			t.Cleanup(func() {
+				if err := result.Body.Close(); err != nil {
+					t.Errorf("close response body: %v", err)
+				}
+			})
 
 			if result.StatusCode != tc.status || response.Body.String() != tc.body {
 				t.Fatalf("got status %d, body %q; want %d, %q", result.StatusCode, response.Body.String(), tc.status, tc.body)
