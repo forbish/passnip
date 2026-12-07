@@ -43,6 +43,6 @@ git tag -a vX.Y.Z -m "Release vX.Y.Z"
 git push origin vX.Y.Z
 ```
 
-The workflow checks that the tag matches `package.json` and its commit is reachable from `main`. Published releases are immutable and version tags cannot be moved or deleted; corrections need a new version.
+The workflow checks that the tag matches `package.json` and its commit is reachable from `main`. New releases are published as immutable and version tags cannot be moved or deleted; corrections need a new version.
 
 To retry a failed, unpublished release with a corrected workflow, run **Verify** manually from `main` with `release_tag` set to the existing tag. This tests and publishes that tag's source without moving it.
