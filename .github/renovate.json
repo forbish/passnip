@@ -5,11 +5,17 @@
     "schedule:weekly",
     "helpers:pinGitHubActionDigests"
   ],
-  "automerge": true,
+  "automerge": false,
   "platformAutomerge": true,
   "packageRules": [
     {
-      "matchUpdateTypes": ["major", "replacement", "rollback"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "automerge": true
+    },
+    {
+      "matchFileNames": [".github/workflows/verify.yml"],
+      "groupName": "Publishing workflow dependencies",
+      "groupSlug": "publishing-workflow-dependencies",
       "automerge": false
     }
   ]
