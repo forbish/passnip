@@ -8,11 +8,12 @@
   },
   "scripts": {
     "test": "node --test --test-isolation=none",
-    "check": "node scripts/sync-version.mjs --check && npm test",
+    "check": "npm run format:check && node scripts/sync-version.mjs --check && npm test",
+    "format:check": "prettier --check .",
     "version:sync": "node scripts/sync-version.mjs",
     "version": "npm run version:sync"
   },
   "devDependencies": {
-    "prettier": "3.6.2"
+    "prettier": "3.10.2"
   }
 }

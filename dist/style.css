@@ -194,9 +194,11 @@ button.background-mode:focus-visible {
   font:
     700 clamp(0.8rem, 4vw, 1.12rem) / 1.2 ui-monospace,
     monospace;
-  margin: 1.15rem 0;
   overflow-wrap: anywhere;
   user-select: none;
+}
+#placeholder[aria-hidden="false"] {
+  user-select: text;
 }
 button {
   width: 100%;
@@ -251,13 +253,6 @@ button:active:not(:disabled) {
   display: grid;
   gap: 0.6rem 1rem;
   padding: 0.6rem 1rem 0.2rem;
-}
-.settings-fields .type {
-  padding: 0;
-}
-.settings-fields .type,
-.settings-fields .length-heading {
-  grid-template-columns: 4.5rem minmax(0, 1fr);
 }
 .length-heading[hidden] {
   display: none;
@@ -481,6 +476,12 @@ footer {
   display: flex;
   align-items: center;
   gap: 0.55rem;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 0.2rem 0 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
 }
 .value-controls {
   display: grid;
@@ -491,14 +492,6 @@ footer {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.55rem;
-}
-.value-row {
-  min-width: 0;
-  min-height: 52px;
-  padding: 0 0.2rem 0 0.65rem;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--soft);
 }
 .value-row #placeholder {
   flex: 1;
@@ -536,13 +529,10 @@ button.icon-button {
 .type,
 .length-heading {
   display: grid;
-  grid-template-columns: 4.5rem minmax(0, 12rem);
+  grid-template-columns: 4.5rem minmax(0, 1fr);
   justify-content: start;
   align-items: center;
   gap: 0.35rem 0.75rem;
-}
-.type {
-  padding: 0.6rem 1rem;
 }
 .type select {
   grid-area: 1 / 2;
@@ -618,7 +608,7 @@ button[data-tooltip]::after {
 button[data-tooltip]:focus-visible::after {
   opacity: 1;
 }
-.strength-dots::after {
+button.strength-dots::after {
   width: max-content;
   max-width: min(18rem, calc(100vw - 3rem));
   white-space: normal;
