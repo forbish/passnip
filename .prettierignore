@@ -1,0 +1,7 @@
+.trunk/tmp/
+.trunk/plugins/
+.trunk/tools/
+.trunk/out/
+.trunk/logs/
+.trunk/actions/
+.trunk/notifications/
