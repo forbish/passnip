@@ -444,6 +444,31 @@ test("numeric input allows clearing and immediately generates for a valid replac
   assert.equal(app.count(), 2);
 });
 
+test("length entry rejects exponent notation, signs and decimal separators", () => {
+  const app = mount(null);
+  for (const event of ["beforeinput", "paste"]) {
+    for (const text of ["e", "E", "1e3", "+", "-", ".", "1.5", "1,5"]) {
+      let prevented = false;
+      app.act("length-number:" + event, {
+        data: text,
+        clipboardData: { getData: () => text },
+        preventDefault: () => {
+          prevented = true;
+        },
+      });
+      assert.equal(prevented, true, event + " must reject " + text);
+    }
+    for (const text of ["", "1", "32768"]) {
+      app.act("length-number:" + event, {
+        data: text,
+        clipboardData: { getData: () => text },
+        preventDefault: () =>
+          assert.fail("Digits and deletion must remain usable"),
+      });
+    }
+  }
+});
+
 test("a pending copy cannot report success for a value replaced by settings", async () => {
   let complete;
   const app = mount(null, {

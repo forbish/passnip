@@ -298,6 +298,13 @@ slider.addEventListener("input", () => {
   applySettings();
 });
 slider.addEventListener("change", () => saveOptions());
+// Number inputs accept exponent notation; lengths use decimal digits only.
+number.addEventListener("beforeinput", (event) => {
+  if (event.data && /\D/.test(event.data)) event.preventDefault();
+});
+number.addEventListener("paste", (event) => {
+  if (/\D/.test(event.clipboardData.getData("text"))) event.preventDefault();
+});
 number.addEventListener("input", () => setExactLength());
 number.addEventListener("change", () => setExactLength(true));
 number.addEventListener("keydown", (event) => {
