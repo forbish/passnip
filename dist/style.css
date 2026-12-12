@@ -376,9 +376,6 @@ input[type="range"]::-moz-range-thumb {
   gap: 0.6rem;
   cursor: pointer;
 }
-.row[hidden] {
-  display: none;
-}
 .row small {
   font-size: 0.85rem;
   color: var(--muted);
@@ -432,6 +429,12 @@ input[role="switch"]:checked::before {
   margin: 0 0 0.45rem;
   color: var(--muted);
   font-size: 0.875rem;
+}
+.save-settings {
+  border-top: 1px solid var(--line);
+}
+.save-settings .row {
+  border-top: 0;
 }
 footer {
   text-align: center;
@@ -544,19 +547,16 @@ button.icon-button {
   background: var(--soft);
   color: var(--text);
 }
-.symbol-options .ambiguity-copy {
-  min-width: 0;
-}
-.symbol-options small {
-  overflow-wrap: anywhere;
-}
 select option {
   color: var(--text);
   background: var(--panel);
 }
+.symbol-options {
+  flex-wrap: wrap;
+}
 .symbol-options select {
   margin-inline-start: auto;
-  width: 7.5rem;
+  width: 9rem;
   padding-inline-end: 0.5rem;
   appearance: auto;
 }
@@ -594,10 +594,7 @@ select option {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .classes:has(> [hidden]) {
-    grid-template-columns: 1fr;
-  }
-  .classes .row:nth-child(even of :not([hidden])) {
+  .classes .row:nth-child(even) {
     border-inline-start: 1px solid var(--line);
   }
 }

@@ -5,7 +5,6 @@ import {
   generationOptions,
   normalizeUuidWrapper,
   normalizeSymbols,
-  symbolCharacters,
   isValueType,
 } from "./generator.mjs";
 
@@ -217,13 +216,8 @@ function renderOptions() {
   renderLength();
   for (const key of switches) byId(key).checked = options[key];
   byId("symbols").value = options.symbols;
-  byId("symbols-help").textContent =
-    [...symbolCharacters(options.symbols)].join(" ") || "No symbols";
-  for (const key of [...characterSwitches, "symbols"]) {
+  for (const key of [...characterSwitches, "symbols"])
     byId(key).disabled = options.customEnabled;
-    if (key !== "symbols")
-      byId(key + "-field").hidden = options.type !== "alphanumeric";
-  }
   byId("custom-field").hidden = !options.customEnabled;
 }
 
