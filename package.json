@@ -4,7 +4,7 @@
   "private": true,
   "description": "A hidden-by-default, client-side password and random value generator.",
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "scripts": {
     "test": "node --test --test-isolation=none",
