@@ -7,6 +7,7 @@ import {
   estimatePasswordBits,
   generationOptions,
   normalizeUuidWrapper,
+  normalizeSymbols,
   isValueType,
 } from "../dist/generator.mjs";
 
@@ -69,6 +70,7 @@ function mount(initial, clipboard, dark = false) {
     estimatePasswordBits,
     generationOptions,
     normalizeUuidWrapper,
+    normalizeSymbols,
     isValueType,
     lengthToSlider,
     maxLength,
@@ -137,6 +139,32 @@ test("generates on load, copies on demand, and regenerates without copying", asy
   assert.equal(app.count(), 2);
   assert.equal(writes.length, 2);
   assert.ok(!app.containsSecret());
+});
+
+test("symbol modes default to Common, migrate saved booleans and persist changes", () => {
+  for (const [stored, expected] of [
+    [undefined, "common"],
+    [false, "off"],
+    [true, "extended"],
+    ["extended", "extended"],
+    ["invalid", "common"],
+    [["off"], "common"],
+  ]) {
+    const app = mount(JSON.stringify({ saveSettings: true, symbols: stored }));
+    assert.equal(app.node("symbols").value, expected);
+  }
+  const app = mount(null);
+  app.optIn();
+  for (const mode of ["off", "common", "extended"]) {
+    const previous = app.count();
+    app.node("symbols").value = mode;
+    app.act("symbols:change", { target: { value: mode } });
+    assert.equal(app.count(), previous + 1);
+    assert.equal(JSON.parse(app.stored()).symbols, mode);
+    assert.equal(mount(app.stored()).node("symbols").value, mode);
+  }
+  app.act("customEnabled:change", { target: { checked: true } });
+  assert.equal(app.node("symbols").disabled, true);
 });
 
 test("visibility stays selected across regeneration and clears the value on page hide", () => {
@@ -279,7 +307,7 @@ test("strength covers short values and every preset without revealing a credenti
   app.node("length-number").valueAsNumber = 1;
   app.act("length-number:change");
   assert.equal(app.node("strength").dataset.rating, "weak");
-  assert.match(app.node("strength").dataset.tooltip, /5 bits/);
+  assert.match(app.node("strength").dataset.tooltip, /6 bits/);
   for (const [type, rating, bits] of [
     ["pin", "weak", 26],
     ["hex", "strong", 128],

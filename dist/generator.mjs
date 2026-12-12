@@ -5,7 +5,7 @@ export const defaults = Object.freeze({
   upper: true,
   lower: true,
   digits: true,
-  symbols: false,
+  symbols: "common",
   pinLength: 8,
   tokenBytes: 32,
   revealed: false,
@@ -21,9 +21,21 @@ const classes = {
   upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
   lower: "abcdefghijklmnopqrstuvwxyz",
   digits: "0123456789",
-  symbols: "!@#$%^&*()-_=+[]{};:,.?/|~",
+};
+const symbolSets = {
+  common: "!@#$%*_+-=",
+  extended: "!@#$%^&*()-_=+[]{};:,.?/|~",
 };
 const ambiguous = new Set("Il1|O0o");
+
+export function normalizeSymbols(value) {
+  if (value === true) return "extended";
+  if (value === false) return "off";
+  return (
+    ["off", "common", "extended"].find((mode) => mode === value) ??
+    defaults.symbols
+  );
+}
 
 export function alphabetGroups(options) {
   const sets = options.customEnabled
@@ -31,6 +43,9 @@ export function alphabetGroups(options) {
     : Object.keys(classes)
         .filter((key) => options[key])
         .map((key) => classes[key]);
+  const symbols = normalizeSymbols(options.symbols);
+  if (!options.customEnabled && symbols !== "off")
+    sets.push(symbolSets[symbols]);
 
   return sets.map((set) =>
     [...new Set(set)].filter(
