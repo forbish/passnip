@@ -250,10 +250,14 @@
               >Numbers <small>0–9</small
               ><input id="digits" type="checkbox" role="switch" checked
             /></label>
-            <label class="row"
-              >Symbols <small>! @ #</small
-              ><input id="symbols" type="checkbox" role="switch"
-            /></label>
+            <label class="row symbol-options">
+              Symbols
+              <select id="symbols">
+                <option value="off">Off</option>
+                <option value="common" selected>Common</option>
+                <option value="extended">Extended</option>
+              </select>
+            </label>
           </div>
           <label class="row">
             <span class="ambiguity-copy"

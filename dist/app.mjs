@@ -4,6 +4,7 @@ import {
   generate,
   generationOptions,
   normalizeUuidWrapper,
+  normalizeSymbols,
   isValueType,
 } from "./generator.mjs";
 
@@ -33,7 +34,7 @@ const copyButton = byId("copy");
 const status = byId("status");
 const strength = byId("strength");
 const saveSettings = byId("save-settings");
-const characterSwitches = ["upper", "lower", "digits", "symbols"];
+const characterSwitches = ["upper", "lower", "digits"];
 const savedSwitches = [...characterSwitches, "exclude", "revealed"];
 const savedLengths = ["length", "pinLength", "tokenBytes"];
 const savedFields = [
@@ -42,6 +43,7 @@ const savedFields = [
   "backgroundMode",
   "type",
   "uuidWrapper",
+  "symbols",
 ];
 const switches = [...characterSwitches, "exclude", "customEnabled"];
 const options = { ...defaults };
@@ -74,6 +76,7 @@ try {
     Object.keys(valueLabels).find((type) => type === stored?.type) ??
     defaults.type;
   options.uuidWrapper = normalizeUuidWrapper(stored?.uuidWrapper);
+  options.symbols = normalizeSymbols(stored?.symbols);
   for (const key of savedSwitches) {
     if (typeof stored?.[key] === "boolean") options[key] = stored[key] === true;
   }
@@ -212,7 +215,8 @@ function renderOptions() {
   slider.value = lengthToSlider(selectedLength());
   renderLength();
   for (const key of switches) byId(key).checked = options[key];
-  for (const key of characterSwitches)
+  byId("symbols").value = options.symbols;
+  for (const key of [...characterSwitches, "symbols"])
     byId(key).disabled = options.customEnabled;
   byId("custom-field").hidden = !options.customEnabled;
 }
@@ -317,6 +321,11 @@ for (const key of switches) {
     applySettings();
   });
 }
+byId("symbols").addEventListener("change", (event) => {
+  options.symbols = normalizeSymbols(event.target.value);
+  renderOptions();
+  applySettings();
+});
 custom.value = options.custom;
 custom.addEventListener("input", () => {
   options.custom = custom.value;

@@ -386,7 +386,7 @@ input[type="range"]::-moz-range-thumb {
   align-items: baseline;
   gap: 0.1rem 0.45rem;
 }
-.row:has(input:disabled) {
+.row:has(:disabled) {
   opacity: 0.55;
   cursor: default;
 }
@@ -534,7 +534,8 @@ button.icon-button {
   align-items: center;
   gap: 0.35rem 0.75rem;
 }
-.type select {
+.type select,
+.symbol-options select {
   grid-area: 1 / 2;
   appearance: none;
   min-width: 0;
@@ -546,9 +547,15 @@ button.icon-button {
   background: var(--soft);
   color: var(--text);
 }
-.type select option {
+select option {
   color: var(--text);
   background: var(--panel);
+}
+.symbol-options select {
+  margin-inline-start: auto;
+  width: 7.5rem;
+  padding-inline-end: 0.5rem;
+  appearance: auto;
 }
 .type[hidden] {
   display: none;

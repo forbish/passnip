@@ -3,6 +3,38 @@ import assert from "node:assert/strict";
 
 const load = () => import("../dist/generator.mjs");
 
+test("symbol modes share the same alphabet between generation and strength", async () => {
+  const { defaults, alphabetGroups, generate, estimatePasswordBits } =
+    await load();
+  assert.equal(defaults.symbols, "common");
+  for (const [symbols, alphabet] of [
+    ["common", "!@#$%*_+-="],
+    ["extended", "!@#$%^&*()-_=+[]{};:,.?/|~"],
+  ]) {
+    const options = {
+      ...defaults,
+      upper: false,
+      lower: false,
+      digits: false,
+      symbols,
+    };
+    assert.deepEqual(alphabetGroups(options), [[...alphabet]]);
+    assert.ok(
+      [...generate(options)].every((character) => alphabet.includes(character)),
+    );
+    assert.equal(
+      estimatePasswordBits(options),
+      options.length * Math.log2(alphabet.length),
+    );
+  }
+  assert.deepEqual(
+    alphabetGroups({ ...defaults, symbols: "off" }).map(
+      (group) => group.length,
+    ),
+    [26, 26, 10],
+  );
+});
+
 test("rejects the incomplete interval before mapping a random word", async () => {
   const { randomIndex } = await load();
   const draws = [4294967295, 4];
@@ -52,14 +84,14 @@ test("rejects unusable settings", async () => {
 test("short values use the selected alphabet when every class cannot fit", async () => {
   const { generate, estimatePasswordBits, defaults } = await load();
   for (const length of [1, 2]) {
-    const options = { ...defaults, length };
+    const options = { ...defaults, length, symbols: "off" };
     assert.match(
       generate(options),
       new RegExp("^[A-Za-z0-9]{" + length + "}$"),
     );
     assert.equal(estimatePasswordBits(options), length * Math.log2(62));
   }
-  const options = { ...defaults, length: 2, upper: false };
+  const options = { ...defaults, length: 2, upper: false, symbols: "off" };
   assert.match(generate(options), /^(?:[a-z][0-9]|[0-9][a-z])$/);
   assert.ok(
     Math.abs(estimatePasswordBits(options) - Math.log2(2 * 26 * 10)) < 1e-10,
@@ -68,7 +100,9 @@ test("short values use the selected alphabet when every class cannot fit", async
 
 test("presets constrain length and alphabet independently of password preferences", async () => {
   const { generate, generationOptions, defaults } = await load();
-  assert.ok(/^[A-Za-z0-9]{32}$/.test(generate(defaults)));
+  assert.ok(
+    /^[A-Za-z0-9]{32}$/.test(generate({ ...defaults, symbols: "off" })),
+  );
   for (const [type, pattern] of [
     ["pin", /^[0-9]{8}$/],
     ["hex", /^[0-9a-f]{32}$/],
@@ -167,11 +201,17 @@ test("strength counts only passwords the selected generator can produce", async 
       upper: false,
       lower: false,
       digits: false,
+      symbols: "off",
     }),
     null,
   );
 
-  const bits = estimatePasswordBits({ ...defaults, length: 8, digits: false });
+  const bits = estimatePasswordBits({
+    ...defaults,
+    length: 8,
+    digits: false,
+    symbols: "off",
+  });
   const expected = Math.log2(52 ** 8 - 2 * 26 ** 8);
   assert.ok(Math.abs(bits - expected) < 1e-10);
 });
