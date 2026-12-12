@@ -236,29 +236,43 @@
             aria-valuetext="32 characters"
           />
         </div>
+        <div class="classes">
+          <label id="upper-field" class="row"
+            >Uppercase <small>A–Z</small
+            ><input id="upper" type="checkbox" role="switch" checked
+          /></label>
+          <label id="lower-field" class="row"
+            >Lowercase <small>a–z</small
+            ><input id="lower" type="checkbox" role="switch" checked
+          /></label>
+          <label id="digits-field" class="row"
+            >Numbers <small>0–9</small
+            ><input id="digits" type="checkbox" role="switch" checked
+          /></label>
+          <label class="row"
+            >Save settings<input
+              id="save-settings"
+              type="checkbox"
+              role="switch"
+              autocomplete="off"
+          /></label>
+        </div>
         <div id="modifiers">
-          <div class="classes">
-            <label class="row"
-              >Uppercase <small>A–Z</small
-              ><input id="upper" type="checkbox" role="switch" checked
-            /></label>
-            <label class="row"
-              >Lowercase <small>a–z</small
-              ><input id="lower" type="checkbox" role="switch" checked
-            /></label>
-            <label class="row"
-              >Numbers <small>0–9</small
-              ><input id="digits" type="checkbox" role="switch" checked
-            /></label>
-            <label class="row symbol-options">
-              Symbols
-              <select id="symbols">
-                <option value="off">Off</option>
-                <option value="common" selected>Common</option>
-                <option value="extended">Extended</option>
-              </select>
-            </label>
-          </div>
+          <label class="row symbol-options">
+            <span class="ambiguity-copy">
+              <span id="symbols-label">Symbols</span>
+              <small><code id="symbols-help">! @ # $ % * _ + - =</code></small>
+            </span>
+            <select
+              id="symbols"
+              aria-labelledby="symbols-label"
+              aria-describedby="symbols-help"
+            >
+              <option value="off">Off</option>
+              <option value="common" selected>Common</option>
+              <option value="extended">Extended</option>
+            </select>
+          </label>
           <label class="row">
             <span class="ambiguity-copy"
               ><span id="exclude-label">Exclude ambiguous characters</span
@@ -298,15 +312,6 @@
               aria-describedby="custom-help"
             />
           </div>
-        </div>
-        <div class="save-settings">
-          <label class="row"
-            >Save settings<input
-              id="save-settings"
-              type="checkbox"
-              role="switch"
-              autocomplete="off"
-          /></label>
         </div>
       </section>
     </main>

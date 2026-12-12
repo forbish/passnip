@@ -37,15 +37,18 @@ export function normalizeSymbols(value) {
   );
 }
 
+export function symbolCharacters(mode) {
+  return symbolSets[normalizeSymbols(mode)] ?? "";
+}
+
 export function alphabetGroups(options) {
   const sets = options.customEnabled
     ? [options.custom]
     : Object.keys(classes)
         .filter((key) => options[key])
         .map((key) => classes[key]);
-  const symbols = normalizeSymbols(options.symbols);
-  if (!options.customEnabled && symbols !== "off")
-    sets.push(symbolSets[symbols]);
+  const symbols = symbolCharacters(options.symbols);
+  if (!options.customEnabled && symbols) sets.push(symbols);
 
   return sets.map((set) =>
     [...new Set(set)].filter(
