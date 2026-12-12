@@ -8,6 +8,7 @@ import {
   generationOptions,
   normalizeUuidWrapper,
   normalizeSymbols,
+  symbolCharacters,
   isValueType,
 } from "../dist/generator.mjs";
 
@@ -71,6 +72,7 @@ function mount(initial, clipboard, dark = false) {
     generationOptions,
     normalizeUuidWrapper,
     normalizeSymbols,
+    symbolCharacters,
     isValueType,
     lengthToSlider,
     maxLength,
@@ -152,6 +154,10 @@ test("symbol modes default to Common, migrate saved booleans and persist changes
   ]) {
     const app = mount(JSON.stringify({ saveSettings: true, symbols: stored }));
     assert.equal(app.node("symbols").value, expected);
+    assert.equal(
+      app.node("symbols-help").textContent,
+      [...symbolCharacters(expected)].join(" ") || "No symbols",
+    );
   }
   const app = mount(null);
   app.optIn();
@@ -160,6 +166,10 @@ test("symbol modes default to Common, migrate saved booleans and persist changes
     app.node("symbols").value = mode;
     app.act("symbols:change", { target: { value: mode } });
     assert.equal(app.count(), previous + 1);
+    assert.equal(
+      app.node("symbols-help").textContent,
+      [...symbolCharacters(mode)].join(" ") || "No symbols",
+    );
     assert.equal(JSON.parse(app.stored()).symbols, mode);
     assert.equal(mount(app.stored()).node("symbols").value, mode);
   }
@@ -190,11 +200,15 @@ test("switching preset replaces the value, keeps visibility, and restores modifi
   app.node("value-type").value = "pin";
   app.act("value-type:change");
   assert.equal(app.node("modifiers").hidden, true);
+  for (const key of ["upper", "lower", "digits"])
+    assert.equal(app.node(key + "-field").hidden, true);
   assert.equal(app.node("placeholder").textContent, app.credential(2));
   assert.equal(app.count(), 2);
   app.node("value-type").value = "alphanumeric";
   app.act("value-type:change");
   assert.equal(app.node("modifiers").hidden, false);
+  for (const key of ["upper", "lower", "digits"])
+    assert.equal(app.node(key + "-field").hidden, false);
 });
 
 test("clipboard denial or absence leaves an invisible, retryable credential", async () => {
