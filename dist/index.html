@@ -251,8 +251,10 @@
               ><input id="digits" type="checkbox" role="switch" checked
             /></label>
             <label class="row symbol-options">
-              <span id="symbols-label">Symbols</span>
-              <small id="symbols-help">! @ #</small>
+              <span class="row-copy">
+                <span id="symbols-label">Symbols</span>
+                <small id="symbols-help">! @ #</small>
+              </span>
               <select
                 id="symbols"
                 aria-labelledby="symbols-label"
@@ -265,7 +267,7 @@
             </label>
           </div>
           <label class="row">
-            <span class="ambiguity-copy"
+            <span class="row-copy"
               ><span id="exclude-label">Exclude ambiguous characters</span
               ><small id="exclude-help"
                 >(<code>I, l, 1, |</code>) (<code>O, 0, o</code>)</small
