@@ -36,7 +36,7 @@ npm version patch --no-git-tag-version
 npm run check
 ```
 
-Commit and merge the changes through a PR. From the updated `main` checkout, tag that commit using the matching `vX.Y.Z` version:
+Add the user-facing changes to CHANGELOG.md in the same PR, then merge it. From the updated `main` checkout, tag that commit using the matching `vX.Y.Z` version:
 
 ```sh
 git tag -a vX.Y.Z -m "Release vX.Y.Z"
