@@ -380,7 +380,7 @@ input[type="range"]::-moz-range-thumb {
   font-size: 0.85rem;
   color: var(--muted);
 }
-.ambiguity-copy {
+.row-copy {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -553,7 +553,7 @@ select option {
 }
 .symbol-options select {
   margin-inline-start: auto;
-  width: 7.5rem;
+  width: 9rem;
   padding-inline-end: 0.5rem;
   appearance: auto;
 }
