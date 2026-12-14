@@ -16,7 +16,7 @@ Edit the frontend directly in `dist/`; there is no frontend build step. The Go c
 
 Merge through an up-to-date PR with passing `verify` and CodeQL checks and resolved review discussions. CI runs application tests and builds and smoke-tests Linux/amd64 and Linux/arm64 images.
 
-The [Renovate GitHub App](https://github.com/apps/renovate) must have repository access. [Its configuration](.github/renovate.json) schedules weekly updates and enables auto-merge for minor, patch and digest updates after required checks pass, except dependencies in the publishing workflow. Review upstream changelogs and merge major updates and publishing-workflow updates manually. Other update types also require manual merging.
+The [Renovate GitHub App](https://github.com/apps/renovate) must have repository access. [Its configuration](.github/renovate.json5) schedules weekly updates and enables auto-merge for minor, patch and digest updates after required checks pass, except dependencies in the publishing workflow. Review upstream changelogs and merge major updates and publishing-workflow updates manually. Other update types also require manual merging.
 
 The [main](.github/main-ruleset.json) and [version-tag](.github/release-ruleset.json) rulesets record repository policy. Apply policy changes in GitHub as well; editing these files alone does not change repository settings.
 
@@ -29,12 +29,16 @@ The [Verify workflow](.github/workflows/verify.yml) publishes tested multiarch i
 
 ### GitHub Pages
 
-The [Passnip site](https://forbish.github.io/passnip/) is deployed from the
+The [Passnip site](https://passnip.forb.sh/) is deployed from the
 checked-in `dist/` directory after Verify succeeds on protected `main`. The
 Pages job reuses that result. It skips pull requests, tag pushes and versioned
 release recovery. To retry the current site, run **Verify** from `main` with
 `release_tag` empty. Pages uses GitHub Actions as its source and a
 `github-pages` environment restricted to `main`.
+
+The reusable Pages workflow is an exact template copy pinned in `vendored.json`.
+Review and synchronize template updates together with their recorded digest;
+automatic discovery is disabled until that update path is verified.
 
 ### Numbered releases
 
