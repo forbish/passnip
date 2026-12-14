@@ -153,6 +153,21 @@ jobs:
           BUILD_RESULT: ${{ needs.build.result }}
         run: '[[ "$TESTS_RESULT" == success && "$BUILD_RESULT" == success ]]'
 
+  pages:
+    name: Publish static site
+    needs: verify
+    if: >-
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && !inputs.release_tag))
+    uses: ./.github/workflows/deploy-static-pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    with:
+      directory: dist
+
   release:
     name: Publish
     needs: [verify, tests]

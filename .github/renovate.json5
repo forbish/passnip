@@ -18,6 +18,11 @@
       groupSlug: "publishing-workflow-dependencies",
       automerge: false,
     },
+    {
+      matchManagers: ["github-actions"],
+      matchFileNames: [".github/workflows/deploy-static-pages.yml"],
+      enabled: false,
+    },
   ],
   addLabels: ["dependencies"],
 }
