@@ -183,12 +183,10 @@ button.background-mode:focus-visible {
 .output {
   padding: 1rem 1rem 0.6rem;
 }
-.output-heading {
+.panel-heading {
   margin: 0;
-  font-size: 0.875rem;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
+  font-size: 1.2rem;
+  letter-spacing: -0.025em;
 }
 #placeholder {
   font:
@@ -243,11 +241,6 @@ button:active:not(:disabled) {
   align-items: center;
   justify-content: space-between;
   padding: 0.8rem 1rem 0.3rem;
-}
-.settings h2 {
-  margin: 0;
-  font-size: 1.2rem;
-  letter-spacing: -0.025em;
 }
 .settings-fields {
   display: grid;
