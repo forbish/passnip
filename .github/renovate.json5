@@ -9,14 +9,23 @@
   "platformAutomerge": true,
   "packageRules": [
     {
-      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
       "automerge": true
     },
     {
-      "matchFileNames": [".github/workflows/verify.yml"],
+      "matchFileNames": [
+        ".github/workflows/verify.yml"
+      ],
       "groupName": "Publishing workflow dependencies",
       "groupSlug": "publishing-workflow-dependencies",
       "automerge": false
     }
+  ],
+  "addLabels": [
+    "dependencies"
   ]
 }
