@@ -1,31 +1,23 @@
 {
-  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: [
     "config:recommended",
     "schedule:weekly",
-    "helpers:pinGitHubActionDigests"
+    "helpers:pinGitHubActionDigests",
   ],
-  "automerge": false,
-  "platformAutomerge": true,
-  "packageRules": [
+  automerge: false,
+  platformAutomerge: true,
+  packageRules: [
     {
-      "matchUpdateTypes": [
-        "minor",
-        "patch",
-        "digest"
-      ],
-      "automerge": true
+      matchUpdateTypes: ["minor", "patch", "digest"],
+      automerge: true,
     },
     {
-      "matchFileNames": [
-        ".github/workflows/verify.yml"
-      ],
-      "groupName": "Publishing workflow dependencies",
-      "groupSlug": "publishing-workflow-dependencies",
-      "automerge": false
-    }
+      matchFileNames: [".github/workflows/verify.yml"],
+      groupName: "Publishing workflow dependencies",
+      groupSlug: "publishing-workflow-dependencies",
+      automerge: false,
+    },
   ],
-  "addLabels": [
-    "dependencies"
-  ]
+  addLabels: ["dependencies"],
 }
