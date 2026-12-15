@@ -36,7 +36,7 @@ release recovery. To retry the current site, run **Verify** from `main` with
 `release_tag` empty. Pages uses GitHub Actions as its source and a
 `github-pages` environment restricted to `main`.
 
-The reusable Pages workflow is an exact template copy pinned in `vendored.json`.
+The reusable Pages workflow is an exact template copy pinned in `contractor.yml`.
 Review and synchronize template updates together with their recorded digest;
 automatic discovery is disabled until that update path is verified.
 
