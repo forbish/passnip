@@ -1,27 +1,27 @@
 {
-  "$schema": "https://raw.githubusercontent.com/forbish/contractor/fbb8049ce046a3445e92c218961da5b9a901fd13/schemas/contractor.schema.json",
-  "vendors": [
+  $schema: "https://raw.githubusercontent.com/forbish/contractor/fbb8049ce046a3445e92c218961da5b9a901fd13/schemas/contractor.schema.json",
+  vendors: [
     {
-      "id": "static-pages",
-      "fetch": {
-        "repo": "forbish/repo-template",
-        "type": "github-ref-files"
+      id: "static-pages",
+      fetch: {
+        repo: "forbish/repo-template",
+        type: "github-ref-files",
       },
-      "files": [
+      files: [
         {
-          "source": "workflows/deploy-static-pages.yml",
-          "target": ".github/workflows/deploy-static-pages.yml",
-          "digest": "sha256:225dd7bdfc828e86f294a720a04cfd9199f3897c232273810c9ee4506a428509",
-          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/b6d6e895681f956c3b38dc66d3b3334fa7b4a7bd/workflows/deploy-static-pages.yml"
-        }
+          source: "workflows/deploy-static-pages.yml",
+          target: ".github/workflows/deploy-static-pages.yml",
+          digest: "sha256:225dd7bdfc828e86f294a720a04cfd9199f3897c232273810c9ee4506a428509",
+          digestSource: "https://raw.githubusercontent.com/forbish/repo-template/b6d6e895681f956c3b38dc66d3b3334fa7b4a7bd/workflows/deploy-static-pages.yml",
+        },
       ],
-      "currentValue": "library",
-      "currentDigest": "b6d6e895681f956c3b38dc66d3b3334fa7b4a7bd",
-      "datasource": "git-refs",
-      "versioning": "git",
-      "depName": "forbish/repo-template-static-pages",
-      "packageName": "https://github.com/forbish/repo-template",
-      "trackUpdates": false
-    }
-  ]
+      currentValue: "library",
+      currentDigest: "b6d6e895681f956c3b38dc66d3b3334fa7b4a7bd",
+      datasource: "git-refs",
+      versioning: "git",
+      depName: "forbish/repo-template-static-pages",
+      packageName: "https://github.com/forbish/repo-template",
+      trackUpdates: false,
+    },
+  ],
 }
