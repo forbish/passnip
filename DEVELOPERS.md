@@ -42,6 +42,8 @@ automatic discovery is disabled until that update path is verified.
 
 ### Numbered releases
 
+Contractor pins the changelog helper in `.github/contractor.json5`. Update the helper and its digest together.
+
 `package.json` is the version source. Use `patch`, `minor` or `major` as appropriate; npm also synchronizes the lockfile, page footer and `dist/version.txt`:
 
 ```sh
@@ -56,6 +58,6 @@ git tag -a vX.Y.Z -m "Release vX.Y.Z"
 git push origin vX.Y.Z
 ```
 
-The workflow checks that the tag matches `package.json` and its commit is reachable from `main`. New releases are published as immutable and version tags cannot be moved or deleted; corrections need a new version.
+Verify requires the version in `package.json` to match the newest numbered, non-empty entry in `CHANGELOG.md`. A release tag must match that version and point to a commit reachable from `main`. The numbered release records the digest of the verified multiarch index. New releases are published as immutable and version tags cannot be moved or deleted; corrections need a new version.
 
 To retry a failed, unpublished release with a corrected workflow, run **Verify** manually from `main` with `release_tag` set to the existing tag. This tests and publishes that tag's source without moving it.
