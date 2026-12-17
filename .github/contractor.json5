@@ -23,5 +23,27 @@
       packageName: "https://github.com/forbish/repo-template",
       trackUpdates: false,
     },
+    {
+      id: "repo-template-release-changelog",
+      fetch: {
+        repo: "forbish/repo-template",
+        type: "github-ref-files",
+      },
+      files: [
+        {
+          source: "tools/release-changelog.py",
+          target: "scripts/release-changelog.py",
+          digest: "sha256:602dd55705aec1d16f89b05f96471384fb0ba32e188af454b5a52316bacca0bb",
+          digestSource: "https://raw.githubusercontent.com/forbish/repo-template/9f114813750025276f4169632dc350963d780c39/tools/release-changelog.py",
+        },
+      ],
+      currentDigest: "9f114813750025276f4169632dc350963d780c39",
+      versioning: "git",
+      datasource: "git-refs",
+      depName: "forbish/repo-template-release-contract",
+      packageName: "https://github.com/forbish/repo-template",
+      currentValue: "library",
+      trackUpdates: false,
+    },
   ],
 }
