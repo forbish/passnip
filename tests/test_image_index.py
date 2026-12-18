@@ -1,8 +1,12 @@
 """Regression fixtures from Passnip's failed GHCR publish on 2026-12-17."""
 
 import copy
+import hashlib
 import importlib.util
+import io
 import json
+import tarfile
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -24,8 +28,8 @@ class ImageIndexTests(unittest.TestCase):
     def inspect(self, digest, field):
         return copy.deepcopy(self.records[digest][field])
 
-    def verify(self, amd64=AMD_RECEIPT, arm64=ARM_IMAGE):
-        VERIFIER.verify(self.inspect, INDEX, amd64, arm64)
+    def verify(self, amd64=AMD_RECEIPT, arm64=ARM_IMAGE, require_provenance=False):
+        VERIFIER.verify(self.inspect, INDEX, amd64, arm64, require_provenance)
 
     def test_observed_mixed_receipts_preserve_attestation(self):
         self.verify()
@@ -47,6 +51,19 @@ class ImageIndexTests(unittest.TestCase):
         self.records[receipt] = {"raw": {"schemaVersion": 2, "mediaType": "application/vnd.oci.image.index.v1+json", "manifests": [image, attestation]}}
         self.records[INDEX]["raw"]["manifests"].append(attestation)
         self.verify(arm64=receipt)
+        for digest in (AMD_RECEIPT, receipt):
+            self.records[digest]["Provenance"] = {"SLSA": {"buildType": "fixture"}}
+        self.verify(arm64=receipt, require_provenance=True)
+
+    def test_publishing_rejects_the_observed_missing_arm64_provenance(self):
+        self.records[AMD_RECEIPT]["Provenance"] = {"SLSA": {"buildType": "fixture"}}
+        with self.assertRaisesRegex(ValueError, "missing arm64 provenance"):
+            self.verify(require_provenance=True)
+
+    def test_publishing_rejects_an_attestation_without_slsa(self):
+        self.records[AMD_RECEIPT]["Provenance"] = {"SPDX": {"version": "fixture"}}
+        with self.assertRaisesRegex(ValueError, "missing amd64 SLSA"):
+            self.verify(require_provenance=True)
 
     def test_descriptor_order_does_not_matter(self):
         self.records[INDEX]["raw"]["manifests"].reverse()
@@ -126,6 +143,74 @@ class ImageIndexTests(unittest.TestCase):
     def test_rejects_malformed_receipt_digest(self):
         with self.assertRaises(ValueError):
             self.verify(amd64="latest")
+
+
+class ImageArchiveTests(unittest.TestCase):
+    def make_archive(self, path, architecture="amd64", provenance=True,
+                     predicate="https://slsa.dev/provenance/v1", wrong_subject=False,
+                     corrupt=False, extra_reference=False):
+        blobs = {}
+
+        def blob(document, media_type):
+            data = json.dumps(document, sort_keys=True).encode()
+            digest = "sha256:" + hashlib.sha256(data).hexdigest()
+            blobs["blobs/sha256/" + digest.removeprefix("sha256:")] = data
+            return {"digest": digest, "size": len(data), "mediaType": media_type}
+
+        image_type = "application/vnd.oci.image.manifest.v1+json"
+        index_type = "application/vnd.oci.image.index.v1+json"
+        config = blob({"os": "linux", "architecture": architecture}, "application/vnd.oci.image.config.v1+json")
+        image = blob({"schemaVersion": 2, "mediaType": image_type, "config": config, "layers": []}, image_type)
+        image["platform"] = {"os": "linux", "architecture": architecture}
+        reference = image
+        if provenance:
+            subject = "0" * 64 if wrong_subject else image["digest"].removeprefix("sha256:")
+            statement = blob({"_type": "https://in-toto.io/Statement/v1", "predicateType": predicate,
+                              "subject": [{"digest": {"sha256": subject}}],
+                              "predicate": {"buildDefinition": {"buildType": "fixture"}}},
+                             "application/vnd.in-toto+json")
+            statement["annotations"] = {"in-toto.io/predicate-type": predicate}
+            attestation = blob({"schemaVersion": 2, "mediaType": image_type, "config": config,
+                                "layers": [statement]}, image_type)
+            attestation["platform"] = {"os": "unknown", "architecture": "unknown"}
+            attestation["annotations"] = {VERIFIER.REFERENCE_TYPE: "attestation-manifest", VERIFIER.REFERENCE_DIGEST: image["digest"]}
+            reference = blob({"schemaVersion": 2, "mediaType": index_type,
+                              "manifests": [image, attestation]}, index_type)
+            if corrupt:
+                blobs["blobs/sha256/" + statement["digest"].removeprefix("sha256:")] += b" "
+        references = [reference, reference] if extra_reference else [reference]
+        blobs["index.json"] = json.dumps({"schemaVersion": 2, "mediaType": index_type,
+                                          "manifests": references}).encode()
+        with tarfile.open(path, "w:gz") as archive:
+            for name, data in blobs.items():
+                member = tarfile.TarInfo(name)
+                member.size = len(data)
+                archive.addfile(member, io.BytesIO(data))
+
+    def test_saved_images_require_bound_provenance_on_both_architectures(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "image.tar.gz"
+            for architecture in ("amd64", "arm64"):
+                with self.subTest(architecture=architecture):
+                    self.make_archive(path, architecture=architecture)
+                    VERIFIER.verify_archive(path, architecture)
+
+    def test_saved_images_reject_missing_or_corrupt_evidence(self):
+        cases = [
+            ({"provenance": False}, "bare image"),
+            ({"predicate": "https://spdx.dev/Document"}, "SLSA provenance"),
+            ({"wrong_subject": True}, "subject mismatch"),
+            ({"corrupt": True}, "blob digest mismatch"),
+            ({"extra_reference": True}, "exactly one image reference"),
+            ({"architecture": "arm64"}, "platform mismatch"),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "image.tar.gz"
+            for options, error in cases:
+                with self.subTest(options=options):
+                    self.make_archive(path, **options)
+                    with self.assertRaisesRegex(ValueError, error):
+                        VERIFIER.verify_archive(path, "amd64")
 
 
 if __name__ == "__main__":
