@@ -27,6 +27,8 @@ The [Verify workflow](.github/workflows/verify.yml) publishes tested multiarch i
 - Successful `main` builds publish `latest` and `sha-<full-commit-sha>`.
 - Version tags publish the matching numbered image and a GitHub Release containing the static site archive and SHA-256 checksum. They do not move `latest`.
 
+Both architectures request SLSA provenance and use Docker's containerd image store. CI checks that provenance survives the saved image archive; publishing requires it on both platform receipts before promoting the combined index.
+
 ### GitHub Pages
 
 The [Passnip site](https://passnip.forb.sh/) is deployed from the
