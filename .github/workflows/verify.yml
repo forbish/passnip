@@ -51,10 +51,10 @@ jobs:
           echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           helper_ref="$(git rev-parse HEAD)"
           # Recovery checkouts can predate the helper packaged with this workflow.
-          if ! git cat-file -e "$helper_ref:scripts/release-changelog.py"; then
+          if ! git cat-file -e "$helper_ref:.github/scripts/release-changelog.py"; then
             helper_ref="$GITHUB_WORKFLOW_SHA"
           fi
-          git show "$helper_ref:scripts/release-changelog.py" | python3 - check --tag "v$version"
+          git show "$helper_ref:.github/scripts/release-changelog.py" | python3 - check --tag "v$version"
           if [[ -z "$RELEASE_TAG" ]]; then exit 0; fi
           if [[ "$RELEASE_TAG" != "v$version" ]]; then
             echo "::error::Release tag must match package.json: v$version"
